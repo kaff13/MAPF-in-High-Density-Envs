@@ -8,18 +8,18 @@ void Planner::update_ready() {
     for (int i = 0; i < targets; ++i)
         ready[i] = int(routes[i].path.size());
     if (!ordered) return;
-    Cells earliest(g.size, inf);
+    Cells earliest(grid.size, inf);
     for (int i = 0; i < targets; ++i) {
-        const auto& r = routes[i];
-        for (int j = r.step + 1; j < ready[i]; ++j)
-            earliest[r.path[j]] = std::min(earliest[r.path[j]], j);
+        const auto& route = routes[i];
+        for (int j = route.step + 1; j < ready[i]; ++j)
+            earliest[route.path[j]] = std::min(earliest[route.path[j]], j);
     }
     for (int i = 0; i < targets; ++i) {
-        const auto& r = routes[i];
-        for (int j = r.step + 1; j < ready[i]; ++j) {
-            if (earliest[r.path[j]] < j) {
+        const auto& route = routes[i];
+        for (int j = route.step + 1; j < ready[i]; ++j) {
+            if (earliest[route.path[j]] < j) {
                 ready[i] = j;
-                if (j == r.step + 1) ++result.stats.yields;
+                if (j == route.step + 1) ++result.stats.yields;
                 break;
             }
         }

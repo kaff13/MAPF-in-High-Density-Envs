@@ -1,19 +1,31 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Transit · MAPF-HD · Исследование</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1270px;padding:3vw;background:#f4f8fa;color:#102840;font:16px/1.5 system-ui}a{color:#007467;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(34px,5vw,63px);line-height:1.04;letter-spacing:-.04em;margin:.48em 0}h2{font-size:27px;margin:36px 0 15px}p{color:#476078;max-width:86ch}small{font-size:13px;font-weight:700;color:#007467;letter-spacing:.1em}nav,section,.player{display:flex;flex-wrap:wrap;gap:14px;align-items:center}nav{justify-content:space-between}nav div{display:flex;gap:18px;flex-wrap:wrap}select{border:1px solid #d5e0e6;border-radius:8px;padding:10px;font:inherit;color:#102840;background:white;min-width:100%}label{flex:1;font-size:14px;color:#425870}article,.sheet{border:1px solid #e6edef;background:white;border-radius:13px;overflow:auto}article{flex:1;min-width:190px;padding:17px 23px}article strong{display:block;color:#007568;font-size:32px;font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}th,td{padding:10px 16px;border-bottom:1px solid #e6edf2}th{color:#546d82;font-weight:500}th:first-child,td:first-child{text-align:left}tr.active{background:#e2f6f1;color:#006658;font-weight:700}.player{align-items:flex-start}video{border-radius:14px;min-width:0;width:68%;background:#102840}aside{flex:1;display:grid;gap:6px;min-width:200px}button{font:inherit;text-align:left;background:transparent;border:0;border-radius:8px;padding:12px 14px;cursor:pointer;color:inherit}button.on{color:white;background:#007467}img{width:100%;display:block}footer{margin:38px 0;font-size:14px}#chart{margin:12px 0 0}#chart a{display:block}#chart select{font-weight:600}#filters{margin:18px 0} @media(max-width:850px){video{width:100%}aside{grid-template-columns:repeat(2,1fr)}article strong{font-size:25px}article{min-width:135px}label{width:100%;min-width:215px}}
+*{box-sizing:border-box}body{margin:auto;max-width:1270px;padding:3vw;background:#f4f8fa;color:#102840;font:16px/1.5 system-ui}a{color:#007467;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(34px,5vw,63px);line-height:1.04;letter-spacing:-.04em;margin:.48em 0}h2{font-size:27px;margin:36px 0 15px}p{color:#476078;max-width:86ch}small{font-size:13px;font-weight:700;color:#007467;letter-spacing:.1em}nav,section,.player{display:flex;flex-wrap:wrap;gap:14px;align-items:center}nav{justify-content:space-between}nav div{display:flex;gap:18px;flex-wrap:wrap}select{border:1px solid #d5e0e6;border-radius:8px;padding:10px;font:inherit;color:#102840;background:white;min-width:100%}label{flex:1;font-size:14px;color:#425870}article,.sheet{border:1px solid #e6edef;background:white;border-radius:13px;overflow:auto}article{flex:1;min-width:190px;padding:17px 23px}article strong{display:block;color:#007568;font-size:32px;font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}th,td{padding:10px 16px;border-bottom:1px solid #e6edf2}th{color:#546d82;font-weight:500}th:first-child,td:first-child{text-align:left}tr.active{background:#e2f6f1;color:#006658;font-weight:700}.player{align-items:flex-start}video{border-radius:14px;min-width:0;width:68%;background:#102840}aside{flex:1;display:grid;gap:6px;min-width:200px}button{font:inherit;text-align:left;background:transparent;border:0;border-radius:8px;padding:12px 14px;cursor:pointer;color:inherit}button.on{color:white;background:#007467}img{width:100%;max-height:76vh;object-fit:contain;display:block}
+#plot img{padding:14px}
+#plot select{max-width:100%;width:100%}
+section[aria-live]{margin-bottom:20px}
+h2[id]{scroll-margin-top:12px}
+#reset{border:1px solid #b5c8d1;align-self:flex-end}
+select{max-width:100%;width:100%}
+label{min-width:0}
+footer{margin:38px 0;font-size:14px}#plot{margin:12px 0 0}#plot a{display:block}#plot select{font-weight:600}#filters{margin:18px 0} @media(max-width:850px){video{width:100%}aside{grid-template-columns:repeat(2,1fr)}article strong{font-size:25px}article{min-width:135px}label{width:100%;min-width:215px}}
 </style>
-<nav><small>MAPF-HD　 /　 CONTROL V2</small><div><a href="#data">Результаты</a><a href="#movies">Видео</a><a href="#chart">Графики</a><a href="figures/Transit.pdf">PDF ↗</a></div></nav>
-<h1>Transit</h1><p>Планирование движения агентов в плотных средах. Контрольная серия на 20 картах с бюджетом 15 секунд на попытку.</p>
-<section><article>Решено<strong>1 188 / 1 280</strong></article><article>Покрытие<strong>92,81%</strong></article><article>Достигнута нижняя граница<strong>148</strong></article></section>
+<nav><small>MAPF-HD　 /　 TRANSIT</small><div><a href="#data">Результаты</a><a href="#movies">Видео</a><a href="#chart">Графики</a><a href="figures/results.pdf">PDF ↗</a></div></nav>
+<h1>Transit</h1><p>Планирование движения на плотно занятых сетках. Контрольная серия на 20 картах, по 15 секунд на попытку.</p>
 <h2 id="data">Сравнение методов</h2>
 <section id="filters"><label>Карта<select id="map"><option value="">Все карты</option></select></label><label>Плотность<select id="density"><option value="">Все плотности</option></select></label><label>Стартовая конфигурация<select id="seed"></select></label><button id="reset">Сбросить</button></section>
-<div class="sheet"><table><thead><tr><th>Метод</th><th>Решено</th><th>Покрытие</th><th>Таймауты</th><th>Время, с</th><th>Такты</th><th>Сверх LB</th></tr></thead><tbody id="results"></tbody></table></div>
+<section aria-label="Transit в выбранной группе" aria-live="polite">
+<article>Transit · решено<strong id="count">—</strong></article>
+<article>Доля решений<strong id="rate">—</strong></article>
+<article>Достигнута нижняя граница<strong id="tight">—</strong></article>
+</section>
+<div class="sheet"><table><thead><tr><th>Метод</th><th>Решено</th><th>Покрытие</th><th>Таймауты</th><th>Лимит тактов</th><th>Время, с</th><th>Такты</th><th>Сверх LB</th></tr></thead><tbody id="results"></tbody></table></div>
 <p id="info"></p>
-<p>Медианы времени, числа тактов и превышения нижней границы (LB) — по успехам каждого метода. Знаменатель учитывает только проведённые запуски. PHANS Time участвовал на картах статьи и 48×48. Для попарных сравнений используйте <a href="experiments/results/paired.csv">парные данные</a>.</p>
+<p>Медианы времени, числа тактов и превышения нижней границы (LB) — по успехам каждого метода. Знаменатель учитывает только проведённые запуски. Кроме таймаута и лимита тактов возможна остановка по лимиту поиска пути. PHANS Time участвовал на картах статьи и 48×48. Для попарных сравнений используйте <a href="experiments/results/paired.csv">парные данные</a>.</p>
 <h2 id="movies">Демонстрации</h2><div class="player"><video id="screen" controls muted playsinline preload="metadata"></video><aside id="buttons"></aside></div>
 <p><a href="visualization/comparison.html">Покадрово · PHANS и Transit ↗</a>　　　 <a href="visualization/warehouse.html">Покадрово · склад 48×48 ↗</a></p>
-<h2>Графики</h2><div id="chart" class="sheet"><select id="select" aria-label="График"></select><a id="link"><img id="image" alt="График исследования"></a></div>
+<h2 id="chart">Графики</h2><p>Графики показывают всю серию независимо от фильтров. Нажмите на рисунок, чтобы открыть его в полном размере.</p><div id="plot" class="sheet"><select id="select" aria-label="График"></select><a id="link"><img id="image" alt="График исследования"></a></div>
 <footer><a href="experiments/results/attempts.csv">Все 5 640 записей ↗</a>　　 <a href="datasets/inputs.csv">Сценарии ↗</a>　　 <a href="experiments/results/audit.json">Аудит ↗</a></footer>
 <script>
 const data=__ROWS__;
@@ -29,12 +41,17 @@ function refresh(change){
  const chosen=data.filter(r=>(!$('map').value||$('map').value===r[0])&&(!$('density').value||$('density').value===r[1]));
  if(change){$('seed').innerHTML='';$('seed').add(new Option('Все старты',''));for(const s of unique(chosen,2))$('seed').add(new Option(s,s))}
  const subset=chosen.filter(r=>!$('seed').value||$('seed').value===r[2]);
+ const transit=subset.filter(r=>r[3]==='transit');
+ const valid=transit.filter(r=>r[4]==='solved');
+ $('count').textContent=transit.length ? valid.length+' / '+transit.length : '—';
+ $('rate').textContent=transit.length ? fmt(100*valid.length/transit.length,2)+'%' : '—';
+ $('tight').textContent=transit.length ? valid.filter(r=>r[6]===r[7]).length : '—';
  $('results').innerHTML='';
  for(const [id,title] of Object.entries(names)){
    let rows=subset.filter(r=>r[3]===id);if(!rows.length)continue;
    let solved=rows.filter(r=>r[4]==='solved'),n=solved.length;
    let tr=document.createElement('tr');if(id==='transit')tr.className='active';
-   for(const v of [title,n+' / '+rows.length,fmt(n*100/rows.length)+'%',rows.filter(r=>r[4]==='timeout').length,med(solved.map(r=>r[5]),4),med(solved.map(r=>r[6])),med(solved.map(r=>100*(r[6]/r[7]-1)),1,'%')]){
+   for(const v of [title,n+' / '+rows.length,fmt(n*100/rows.length)+'%',rows.filter(r=>r[4]==='timeout').length,rows.filter(r=>r[8]==='tick_limit').length,med(solved.map(r=>r[5]),4),med(solved.map(r=>r[6])),med(solved.map(r=>100*(r[6]/r[7]-1)),1,'%')]){
     tr.insertCell().textContent=v
    }
    $('results').append(tr)
@@ -49,7 +66,17 @@ const films=['01-rules','02-phans','03-comparison','04-lanes','05-flow','06-ware
  b.onclick=()=>{for(const other of $('buttons').children)other.className='';b.className='on';$('screen').src='media/'+films[i]+'.mp4'};
  $('buttons').append(b);if(i===2)b.onclick()
 });
-const plots=['01-coverage','02-gap','03-runtime','04-paired','05-density','06-ablation','07-limits','08-finalists'];
-['Покрытие','Качество решений','Время','Сравнение с PHANS','Плотность','Пилотная серия','Причины остановки','Финалисты'].forEach((name,i)=>$('select').add(new Option(name,plots[i])));
-$('select').onchange=()=>{let file='figures/'+$('select').value;$('image').src=file+'.png';$('link').href=file+'.svg'};$('select').onchange()
-</script></html>
+const plots = __PLOTS__;
+for (const [file, name] of Object.entries(plots)) {
+  $('select').add(new Option(name, file));
+}
+$('select').onchange = () => {
+  const name = $('select').value;
+  const src = 'figures/' + name + '.svg';
+  $('image').src = src;
+  $('image').alt = plots[name];
+  $('link').href = src;
+};
+$('select').onchange();
+</script>
+</html>

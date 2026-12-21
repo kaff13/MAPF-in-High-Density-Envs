@@ -31,7 +31,15 @@ def build():
                 r["detail"],
             ]
         )
-    template = Path(__file__).with_suffix(".html").read_text()
+    plots = json.loads((R / "experiments/figures.json").read_text())
+    template = (
+        Path(__file__)
+        .with_suffix(".html")
+        .read_text()
+        .replace(
+            "__PLOTS__", json.dumps(plots, ensure_ascii=False).replace("<", "\\u003c")
+        )
+    )
     (R / "index.html").write_text(
         template.replace(
             "__ROWS__",

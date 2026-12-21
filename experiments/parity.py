@@ -1,88 +1,81 @@
-"""Compare native moves to the archived experiment, without rerunning the benchmark."""
+"""Replay frozen native cases and check exact moves without rewriting the reference."""
 
-from pathlib import Path
+import argparse
 import csv
 import gzip
-import json
-import sys
-import subprocess
-import tempfile
 import hashlib
+import json
+import subprocess
+import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "datasets"))
 from generate import generate, encode, index  # noqa: E402
 
 
-def fingerprint(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def compare(row):
-    key, solver = row["case"], row["solver"]
-    base = solver.startswith("cpp_")
-    path = (
-        archive
-        / ("control-v2-" + row["profile"])
-        / "plans"
-        / solver
-        / (key + ".json.gz")
-    )
-    with gzip.open(path) as f:
-        raw = f.read()
+def moves_digest(raw):
+    # Avoid expanding a large, compact plan into millions of Python objects.
     if b'"moves":' in raw:
-        expected = raw.split(b'"moves":', 1)[1][:-1]
+        moves = raw.rstrip().split(b'"moves":', 1)[1][:-1]
     else:
         frames = json.loads(raw)["frames"]
-        moves = [
+        steps = [
             [[i, *p] for i, p in enumerate(cur) if prev[i] != p]
             for prev, cur in zip(frames, frames[1:])
         ]
-        expected = json.dumps(moves, separators=(",", ":")).encode()
+        moves = json.dumps(steps, separators=(",", ":")).encode()
+    return hashlib.sha256(moves).hexdigest()
+
+
+def check(row, case, archive=None):
+    key, solver = row["case"], row["solver"]
+    if archive:
+        path = (
+            archive
+            / ("control-v2-" + case["profile"])
+            / "plans"
+            / solver
+            / (key + ".json.gz")
+        )
+        with gzip.open(path) as stream:
+            if moves_digest(stream.read()) != row["moves_sha256"]:
+                raise ValueError(f"archive mismatch: {key} {solver}")
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "input.hd"
-        src.write_text(encode(generate(cases[key])))
+        src.write_text(encode(generate(case)))
+        flags = ["--base"] if solver.startswith("cpp_") else []
         proc = subprocess.run(
-            [ROOT / "build/transit", src] + (["--base"] if base else []),
-            stdout=subprocess.PIPE,
-            timeout=180,
+            [ROOT / "build/transit", src, *flags], stdout=subprocess.PIPE, timeout=180
         )
-        actual = proc.stdout.rstrip().split(b'"moves":', 1)[1][:-1]
-        if expected != actual or proc.returncode != (
-            0 if row["status"] == "solved" else 2
-        ):
-            raise ValueError(f"divergence: {key} {solver}")
-        return [key, solver, row["status"], fingerprint(actual)]
+    code = 0 if row["status"] == "solved" else 2
+    if proc.returncode != code or moves_digest(proc.stdout) != row["moves_sha256"]:
+        raise ValueError(f"plan mismatch: {key} {solver}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "archive", type=Path, nargs="?", help="also check the original plan archive"
+    )
+    parser.add_argument("--jobs", type=int, default=2)
+    args = parser.parse_args()
+    cases = index()
+    with (ROOT / "experiments/results/parity.csv").open() as stream:
+        sample = list(csv.DictReader(stream))
+    if len({(r["case"], r["solver"]) for r in sample}) != 1272 or len(sample) != 1272:
+        raise ValueError("incomplete or duplicated reference")
+
+    def replay(row):
+        check(row, cases[row["case"]], args.archive)
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for i, _ in enumerate(pool.map(replay, sample), 1):
+            if i % 100 == 0 or i > len(sample) - 30:
+                print(f"{i}/{len(sample)} verified", flush=True)
 
 
 if __name__ == "__main__":
-    archive = Path(sys.argv[1])
-    cases = index()
-    sample = []
-    seen = set()
-    with (ROOT / "experiments/results/attempts.csv").open() as f:
-        for r in csv.DictReader(f):
-            v = cases[r["case"]]
-            base = r["solver"].startswith("cpp_")
-            if (
-                not (base or r["solver"] in ("transit_1200", "transit_2000"))
-                or r["status"] == "timeout"
-            ):
-                continue
-            block = (v["map"], v["density_pct"], r["status"], base)
-            if int(v["width"]) <= (72 if base else 96) or (
-                not base and block not in seen
-            ):
-                sample.append(r)
-                seen.add(block)
-    with (
-        ThreadPoolExecutor(2) as pool,
-        (ROOT / "experiments/results/parity.csv").open("w") as stream,
-    ):
-        writer = csv.writer(stream)
-        writer.writerow(["case", "solver", "status", "moves_sha256"])
-        for i, row in enumerate(pool.map(compare, sample), 1):
-            writer.writerow(row)
-            if i % 100 == 0 or i > len(sample) - 45:
-                print(i, len(sample), row[:2], flush=True)
+    main()

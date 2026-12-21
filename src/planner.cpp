@@ -7,99 +7,103 @@ namespace hd {
 bool Planner::finished() const { return std::equal(goals.begin(), goals.end(), pos.begin()); }
 
 Cells Planner::blockers() const {
-    Cells out, rank(g.size), seen(g.size, -1);
+    Cells requests, rank(grid.size), seen(grid.size, -1);
     for (int i = 0; i < targets; ++i) {
-        const auto& r = routes[i];
+        const auto& route = routes[i];
         int limit = opt.transit ? opt.window : 0;
         int count = 0;
-        for (int j = r.step + 1; j < ready[i]; ++j) {
-            int c = r.path[j];
-            if (owner[c] < targets || seen[c] == i) continue;
+        for (int j = route.step + 1; j < ready[i]; ++j) {
+            int cell = route.path[j];
+            if (owner[cell] < targets || seen[cell] == i) continue;
             if (limit && ++count > limit) break;
-            seen[c] = i;
-            if (!rank[c]) out.push_back(c);
-            int urgency = int(r.path.size()) - r.first.at(c) + 1;
-            rank[c] = std::max(rank[c], urgency);
+            seen[cell] = i;
+            if (!rank[cell]) requests.push_back(cell);
+            int urgency = int(route.path.size()) - route.first.at(cell) + 1;
+            rank[cell] = std::max(rank[cell], urgency);
         }
     }
-    std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return rank[a] > rank[b]; });
-    // Preserve PHANS' dependency ordering when target paths intersect.
-    std::vector<std::pair<int, int>> deps;
-    for (int i = 0; i < targets; ++i)
-        if (routes[i].left()) {
-            for (int j = 0; j < targets; ++j)
-                if (i != j) {
-                    const auto& r = routes[j];
-                    int end = std::min(int(r.path.size()) - 1, routes[i].step);
-                    if (end <= r.step || std::find(r.path.begin() + r.step, r.path.begin() + end,
-                                                   routes[i].next()) == r.path.begin() + end)
-                        continue;
-                    bool pending =
-                        std::any_of(deps.begin(), deps.end(), [j](auto d) { return d.first == j; });
-                    deps.emplace(pending ? deps.end() : deps.begin(), i, j);
-                }
-        }
-    for (auto [i, j] : deps) {
-        const auto& r = routes[j];
-        int end = std::min(int(r.path.size()), r.first.at(routes[i].next()) + 2);
-        for (int k = end - 1; k >= r.step; --k) {
-            auto it = std::find(out.begin(), out.end(), r.path[k]);
-            if (it != out.end()) std::rotate(out.begin(), it, it + 1);
+    std::stable_sort(requests.begin(), requests.end(),
+                     [&](int a, int b) { return rank[a] > rank[b]; });
+    prioritize_intersections(requests);
+    return requests;
+}
+
+// Preserve PHANS' dependency ordering when target paths intersect.
+void Planner::prioritize_intersections(Cells& requests) const {
+    std::vector<std::pair<int, int>> dependencies;
+    for (int i = 0; i < targets; ++i) {
+        if (!routes[i].left()) continue;
+        for (int j = 0; j < targets; ++j) {
+            if (i == j) continue;
+            const auto& route = routes[j];
+            const int end = std::min(int(route.path.size()) - 1, routes[i].step);
+            if (end <= route.step) continue;
+            auto last = route.path.begin() + end;
+            if (std::find(route.path.begin() + route.step, last, routes[i].next()) == last)
+                continue;
+            bool pending = std::any_of(dependencies.begin(), dependencies.end(),
+                                       [j](auto dep) { return dep.first == j; });
+            dependencies.emplace(pending ? dependencies.end() : dependencies.begin(), i, j);
         }
     }
-    return out;
+    for (auto [i, j] : dependencies) {
+        const auto& route = routes[j];
+        int end = std::min(int(route.path.size()), route.first.at(routes[i].next()) + 2);
+        for (int k = end - 1; k >= route.step; --k) {
+            auto it = std::find(requests.begin(), requests.end(), route.path[k]);
+            if (it != requests.end()) std::rotate(requests.begin(), it, it + 1);
+        }
+    }
+}
+
+// owner is fixed for this tick. next also includes destinations claimed earlier
+// in the tick. Both must be free, even if an agent is already leaving the cell.
+bool Planner::advance_targets(Cells& next) {
+    bool advanced = false;
+    for (int i = 0; i < targets; ++i) {
+        const auto& route = routes[i];
+        if (!route.left() || route.step + 1 >= ready[i]) continue;
+        const int destination = route.next();
+        if (owner[destination] >= 0 || next[destination] >= 0) continue;
+        next[pos[i]] = -1;
+        pos[i] = destination;
+        next[destination] = i;
+        ++result.stats.advances;
+        advanced = true;
+    }
+    return advanced;
+}
+
+bool Planner::move_blockers(Trace& paths, Cells& next) {
+    bool moved = false;
+    for (auto& path : paths) {
+        // A vacancy may have crossed another empty cell. Use the last eligible position.
+        int k = int(path.size()) - 1;
+        while (k >= 0 && (owner[path[k]] >= targets || next[path[k]] >= targets))
+            --k;
+        if (k < 0 || k + 1 >= int(path.size()) || next[path[k]] >= 0) continue;
+        const int src = path[k + 1], dst = path[k];
+        if (owner[src] < targets || next[src] != owner[src] || owner[dst] >= 0) continue;
+        next[dst] = owner[src];
+        pos[next[dst]] = dst;
+        next[src] = -1;
+        path.erase(path.begin());
+        moved = true;
+    }
+    return moved;
 }
 
 void Planner::execute(Trace& paths) {
     Timer timer{result.stats.execute_ms};
+    // Transit replans after one tick. Base keeps moving vacancies until a target advances.
     int deadline = opt.transit ? int(result.frames.size()) : opt.ticks;
-    bool advanced = false;
     while (int(result.frames.size()) <= deadline) {
         Cells next = owner;
-        bool moved = false;
-        for (int i = 0; i < targets; ++i) {
-            auto& r = routes[i];
-            if (!r.left() || r.step + 1 >= ready[i] || owner[r.next()] >= 0 || next[r.next()] >= 0)
-                continue;
-            next[pos[i]] = -1;
-            pos[i] = r.next();
-            next[pos[i]] = i;
-            ++result.stats.advances;
-            if (!advanced) deadline = std::min(deadline, int(result.frames.size()));
-            advanced = moved = true;
-        }
-        // A vacancy may have crossed another empty cell. Use the last eligible position.
-        for (size_t idx = 0; idx < paths.size(); ++idx) {
-            auto& p = paths[idx];
-            int k = int(p.size()) - 1;
-            while (k >= 0 && (owner[p[k]] >= targets || next[p[k]] >= targets))
-                --k;
-            if (k < 0 || k + 1 >= int(p.size()) || next[p[k]] >= 0) continue;
-            int src = p[k + 1], dst = p[k];
-            if (owner[src] < targets || next[src] != owner[src] || owner[dst] >= 0) continue;
-            next[dst] = owner[src];
-            pos[next[dst]] = dst;
-            next[src] = -1;
-            p.erase(p.begin());
-            moved = true;
-        }
+        const bool advanced = advance_targets(next);
+        const bool moved = move_blockers(paths, next);
         owner.swap(next);
         result.frames.push_back(pos);
-        if (finished()) break;
-        if (advanced) {
-            for (int i = 0; i < targets; ++i)
-                routes[i].refresh(pos[i]);
-            for (auto& p : paths)
-                if (std::any_of(p.begin(), p.end(),
-                                [&](int c) { return owner[c] >= 0 && owner[c] < targets; }))
-                    p.clear();
-            bool can_move =
-                std::any_of(paths.begin(), paths.end(), [](auto& p) { return p.size() > 1; });
-            for (auto& r : routes)
-                if (r.left() && owner[r.next()] < 0) can_move = true;
-            if (!can_move) break;
-        }
-
+        if (finished() || advanced) break;
         if (!moved && opt.transit) break;
     }
     for (int i = 0; i < targets; ++i)
@@ -138,10 +142,10 @@ Result Planner::run() {
     if (!finished()) result.stats.stop = "tick_limit";
     if (opt.transit && finished()) {
         Timer timer{result.stats.post_ms};
-        auto shorter = compact(result.frames, g.size, targets, &result.stats);
+        auto shorter = compact(result.frames, grid.size, targets, &result.stats);
         result.stats.saved_ticks = int(result.frames.size() - shorter.size());
         result.frames.swap(shorter);
-        polish(g, targets, result);
+        polish(grid, targets, result);
     }
     return std::move(result);
 }

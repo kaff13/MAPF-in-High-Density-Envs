@@ -2,6 +2,8 @@
 
 ## Данные
 
+![Четыре исходные геометрии и примеры двух планировок](../figures/maps.svg)
+
 Экспериментальная единица — фиксированное сочетание карты, плотности и seed. Для всех сравниваемых методов на одном входе совпадают стены, старты всех агентов, соответствие агентов целям и таймаут. Все 20 стартовых конфигураций на точку оставлены в выборке.
 
 | Семейство | Размеры | Целей | Плотности | Seed | Входов |
@@ -19,6 +21,8 @@ Posts содержит колонны 3×3 с шагом 8, Racks — стелл
 ```bash
 python3 datasets/generate.py toyota-env2-d090-s6011 > example.hd
 ```
+
+[Пример изменения плотности](../figures/occupancy.svg) на карте Toyota Env 2. При 95% из 86 проходимых клеток занято 82.
 
 ## Измерения
 
@@ -45,9 +49,43 @@ Transit выбрали **после** анализа результатов. К�
 
 ## Воспроизведение
 
-1. **Анализ без запуска решателей.** Установите дополнительные зависимости из README, выполните `make plots dashboard`. [Исходные строки](../experiments/results/attempts.csv), [сводка](../experiments/results/summary.csv), [пары](../experiments/results/paired.csv) и [результаты аудита](../experiments/results/audit.json) входят в поставку.
-2. **Локальная проверка.** После сборки выполните `python3 experiments/run.py --profile paper --solver transit cpp phans_time --limit 3`. Этот упрощённый запуск измеряет полное время процесса, включая старт и выдачу JSON. Его CSV хранится отдельно. Для сравнения времени в докладе используйте исходные измерения.
-3. **Полный исходный протокол.** Для него нужна полная Git-история с исходным PHANS, а также исследовательская версия. Архив ZIP подходит для первых двух режимов. Следующие команды из Git-репозитория создают отдельное дерево. Последняя команда запускает многочасовой расчёт.
+### Локальная проверка
+
+Запускайте команды из корня проекта. Для короткой проверки достаточно компилятора C++20, GNU Make и Python 3.12. Каждый запуск сохраняет свой CSV в `experiments/local/`.
+
+```bash
+make -j4
+make benchmark
+python3 datasets/generate.py scale-racks-48x48-t16-d075-s6107 > build/input.hd
+build/transit build/input.hd > build/plan.json
+python3 tools/validate.py build/input.hd build/plan.json
+```
+
+`make benchmark` проверяет Transit и C++ Base на трёх входах. В локальном CSV указано время процесса, включая старт и выдачу JSON. Для сравнения времени планирования используйте [исходные измерения](../experiments/results/attempts.csv).
+
+### Таблицы, графики и PHANS
+
+```bash
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+make plots dashboard
+python baselines/phans/run.py examples/small/input.hd --original > build/phans.json
+python tools/validate.py examples/small/input.hd build/phans.json
+python experiments/run.py --profile paper --solver transit cpp phans_time --limit 3
+```
+
+`make plots` проверяет состав серии, обновляет [сводку](../experiments/results/summary.csv) и [парные метрики](../experiments/results/paired.csv), затем строит [единый набор графиков](../figures/results.pdf). Числа для диаграмм сохраняются в `build/plot-data/`. Команда `make dashboard` встраивает результаты в [локальную страницу](../index.html). Обе команды работают без запуска планировщиков. В адаптере PHANS флаг `--original` сохраняет предел 300 тактов. Без него запускается PHANS Time.
+
+### Расширенная проверка без исходного архива
+
+- `python3 datasets/generate.py all` восстанавливает все 1 280 входов и сверяет SHA-256.
+- `make test` выполняет короткие проверки. `make parity` после сборки проверяет хеши последовательностей перемещений по [1 272 эталонам](../experiments/results/parity.csv) в двух процессах. Это длительная проверка с большими картами. Для снижения нагрузки используйте `python3 experiments/parity.py --jobs 1`.
+- Если доступны исходные траектории, передайте путь к родительскому каталогу `control-v2-*` в `python3 experiments/parity.py /path/to/benchmark-results`. Команда дополнительно проверит файлы архива. [Результаты исходного аудита](../experiments/results/audit.json) входят в поставку.
+
+### Полный исходный протокол
+
+Нужна полная Git-история, включая исследовательский коммит и исходный PHANS. Из ZIP доступны все предыдущие проверки, кроме сверки с внешним архивом. Следующие команды из Git-репозитория создают отдельное дерево. Последняя команда запускает многочасовой расчёт.
 
 ```bash
 git worktree add --detach ../transit-study 44db61d04af586ff0b830101444097922b768a86
@@ -60,4 +98,4 @@ python -m tools.scale_control
 python -u -m tools.scale_control --run
 ```
 
-В [копиях профилей](../experiments/configs) пути относятся к корню исследовательской версии. Для повторной проверки сырых данных в ветке `codex/research` предусмотрены `sh tools/audit_control.sh build/audited` и `python -m tools.verify_port`. Сырые контрольные точки и полные траектории занимают около 9 ГБ и не включены в компактный репозиторий.
+В [копиях профилей](../experiments/configs) пути относятся к корню исследовательской версии. Сырые контрольные точки и полные траектории занимают около 9 ГБ и не включены в компактный репозиторий. При переносе ветки сохраняйте историю до исследовательского коммита.

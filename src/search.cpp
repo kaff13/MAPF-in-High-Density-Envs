@@ -12,13 +12,13 @@ Grid::Grid(int w, int h, const Cells& walls) : width(w), height(h) {
         throw std::invalid_argument("unsupported grid dimensions");
     size = w * h;
     wall.resize(size);
-    for (int c : walls)
-        wall.at(c) = 1;
+    for (int cell : walls)
+        wall.at(cell) = 1;
     neighbors.resize(size);
-    for (int c = 0; c < size; ++c) {
-        const int x = c / h, y = c % h;
-        neighbors[c] = {c, y + 1 < h ? c + 1 : -1, y ? c - 1 : -1, x ? c - h : -1,
-                        x + 1 < w ? c + h : -1};
+    for (int cell = 0; cell < size; ++cell) {
+        const int x = cell / h, y = cell % h;
+        neighbors[cell] = {cell, y + 1 < h ? cell + 1 : -1, y ? cell - 1 : -1, x ? cell - h : -1,
+                           x + 1 < w ? cell + h : -1};
     }
 }
 
@@ -28,16 +28,16 @@ int Grid::distance(int a, int b) const {
 
 Cells Grid::distances(const Cells& sources, const Mask& blocked) const {
     Cells d(size, inf), queue;
-    for (int c : sources) {
-        d[c] = 0;
-        queue.push_back(c);
+    for (int cell : sources) {
+        d[cell] = 0;
+        queue.push_back(cell);
     }
     for (size_t i = 0; i < queue.size(); ++i) {
-        int c = queue[i];
-        for (int n : neighbors[c]) {
-            if (n >= 0 && !blocked[n] && d[n] == inf) {
-                d[n] = d[c] + 1;
-                queue.push_back(n);
+        int cell = queue[i];
+        for (int neighbor : neighbors[cell]) {
+            if (neighbor >= 0 && !blocked[neighbor] && d[neighbor] == inf) {
+                d[neighbor] = d[cell] + 1;
+                queue.push_back(neighbor);
             }
         }
     }
@@ -59,12 +59,12 @@ bool Reservations::reachable(const Grid& grid, int start, int goal, const Mask& 
     Mask seen = blocked;
     seen[start] = 1;
     for (size_t i = 0; i < queue.size(); ++i) {
-        int c = queue[i];
-        if (c == goal) return true;
-        for (int n : grid.neighbors[c]) {
-            if (n >= 0 && !seen[n] && !edges.contains(key(n, c))) {
-                seen[n] = 1;
-                queue.push_back(n);
+        int cell = queue[i];
+        if (cell == goal) return true;
+        for (int neighbor : grid.neighbors[cell]) {
+            if (neighbor >= 0 && !seen[neighbor] && !edges.contains(key(neighbor, cell))) {
+                seen[neighbor] = 1;
+                queue.push_back(neighbor);
             }
         }
     }
@@ -78,21 +78,21 @@ bool Reservations::allows(int from, int to, int time) const {
 }
 
 template <class Penalty>
-static Cells reverse_cost(const Grid& g, int goal, const Mask& blocked, Penalty penalty) {
+static Cells reverse_cost(const Grid& grid, int goal, const Mask& blocked, Penalty penalty) {
     using Item = std::pair<int, int>;
     std::priority_queue<Item, std::vector<Item>, std::greater<>> queue;
-    Cells d(g.size, inf);
+    Cells d(grid.size, inf);
     d[goal] = 0;
     queue.emplace(0, goal);
     while (!queue.empty()) {
-        auto [cost, c] = queue.top();
+        auto [cost, cell] = queue.top();
         queue.pop();
-        if (cost != d[c]) continue;
-        int next = cost + 1 + penalty(c);
-        for (int n : g.neighbors[c]) {
-            if (n >= 0 && !blocked[n] && next < d[n]) {
-                d[n] = next;
-                queue.emplace(next, n);
+        if (cost != d[cell]) continue;
+        int next = cost + 1 + penalty(cell);
+        for (int neighbor : grid.neighbors[cell]) {
+            if (neighbor >= 0 && !blocked[neighbor] && next < d[neighbor]) {
+                d[neighbor] = next;
+                queue.emplace(next, neighbor);
             }
         }
     }
@@ -104,12 +104,14 @@ Cells Search::path(int start, int goal, const Mask& blocked, const Reservations&
     ++stats.searches;
     if (blocked[goal] && start != goal) return {};
     const bool use_supply = target && !supply_cost.empty();
-    auto penalty = [&](int c) {
-        return use_supply ? supply_cost[c] : initial_owner[c] >= 0 ? weight : 0;
+    auto penalty = [&](int cell) {
+        return use_supply ? supply_cost[cell] : initial_owner[cell] >= 0 ? weight : 0;
     };
     const auto potential =
         (weight || use_supply) ? reverse_cost(grid, goal, blocked, penalty) : Cells{};
-    auto h = [&](int c) { return !potential.empty() ? potential[c] : grid.distance(c, goal); };
+    auto h = [&](int cell) {
+        return !potential.empty() ? potential[cell] : grid.distance(cell, goal);
+    };
     struct Node {
         int cell, time, cost, parent;
     };
@@ -122,8 +124,8 @@ Cells Search::path(int start, int goal, const Mask& blocked, const Reservations&
     while (!queue.empty()) {
         int index = std::get<2>(queue.top());
         queue.pop();
-        const auto [c, t, cost, parent] = nodes[index];
-        auto& current = best.at(key(c, t));
+        const auto [cell, t, cost, parent] = nodes[index];
+        auto& current = best.at(key(cell, t));
         if (current != cost) continue;
         current = -1; // closed
         if (++count > limit) {
@@ -131,22 +133,23 @@ Cells Search::path(int start, int goal, const Mask& blocked, const Reservations&
             return {};
         }
         ++stats.expanded;
-        if (c == goal) {
+        if (cell == goal) {
             Cells path;
             for (int i = index; i >= 0; i = nodes[i].parent)
                 path.push_back(nodes[i].cell);
             std::reverse(path.begin(), path.end());
             return path;
         }
-        for (int n : grid.neighbors[c]) {
-            if (n < 0 || blocked[n] || !reserved.allows(c, n, t + 1)) continue;
-            const int next = cost + 1 + (n != c ? penalty(n) : 0);
-            auto [it, fresh] = best.emplace(key(n, t + 1), next);
+        for (int neighbor : grid.neighbors[cell]) {
+            if (neighbor < 0 || blocked[neighbor] || !reserved.allows(cell, neighbor, t + 1))
+                continue;
+            const int next = cost + 1 + (neighbor != cell ? penalty(neighbor) : 0);
+            auto [it, fresh] = best.emplace(key(neighbor, t + 1), next);
             if (!fresh && it->second <= next) continue;
             it->second = next;
-            const int delay = target ? std::max(0, vacancy_distance[n] - t - 1) : 0;
-            queue.emplace(next + h(n) + delay, h(n), int(nodes.size()));
-            nodes.push_back({n, t + 1, next, index});
+            const int delay = target ? std::max(0, vacancy_distance[neighbor] - t - 1) : 0;
+            queue.emplace(next + h(neighbor) + delay, h(neighbor), int(nodes.size()));
+            nodes.push_back({neighbor, t + 1, next, index});
         }
     }
     return {};

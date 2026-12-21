@@ -45,7 +45,15 @@ class TransitTests(unittest.TestCase):
 
     def test_archived_moves(self):
         inputs = index()
-        for row in csv_rows("parity.csv")[:16]:
+        # One seed per geometry, density and solver. Keep the slow full replay
+        # in make parity so the regular suite stays suitable for CI.
+        seen = set()
+        for row in csv_rows("parity.csv"):
+            case = inputs[row["case"]]
+            block = (case["map"], case["density_pct"], row["solver"])
+            if int(case["width"]) > 72 or block in seen:
+                continue
+            seen.add(block)
             self.path.write_text(encode(generate(inputs[row["case"]])))
             opts = ["--base"] if row["solver"].startswith("cpp_") else []
             proc = run(self.path, *opts)
@@ -54,6 +62,33 @@ class TransitTests(unittest.TestCase):
                 json.loads(proc.stdout)["moves"], separators=(",", ":")
             ).encode()
             self.assertEqual(hashlib.sha256(raw).hexdigest(), row["moves_sha256"])
+
+        self.assertEqual(len(seen), 56)
+
+    def test_cli_help_and_limits(self):
+        for flag in ("-h", "--help"):
+            p = run(flag)
+            self.assertEqual(p.returncode, 0)
+            self.assertIn(b"--ticks", p.stdout)
+            self.assertIn(b"--base", p.stdout)
+        for ticks in ("0", "-1", "100001", "abc"):
+            p = run(ROOT / "examples/intro/input.hd", "--ticks", ticks)
+            self.assertEqual(p.returncode, 1)
+            self.assertFalse(p.stdout)
+
+    def test_disconnected_is_conditional_on_frozen_goals(self):
+        # The second agent could cross the first goal if it were open.
+        self.path.write_text("4 1\n....\n2 2\n0 0\n1 0\n2 0\n3 0\n")
+        p = run(self.path)
+        self.assertEqual(p.returncode, 2)
+        self.assertEqual(json.loads(p.stdout)["status"], "disconnected")
+        self.assertIn(b"other goals blocked", p.stderr)
+        witness = dict(
+            status="solved",
+            makespan=3,
+            moves=[[[1, 2, 0]], [[1, 3, 0], [0, 1, 0]], [[0, 2, 0]]],
+        )
+        self.assertEqual(validate(read(self.path), witness), 3)
 
     def test_baseline_identity(self):
         pin = json.loads((ROOT / "experiments/phans.lock.json").read_text())
@@ -82,6 +117,8 @@ class TransitTests(unittest.TestCase):
             proc = run(self.path, *options)
             self.assertEqual(proc.returncode, code, proc.stderr)
             self.assertEqual(json.loads(proc.stdout)["status"], reason)
+            if reason == "disconnected":
+                self.assertIn(b"cannot reach its goal", proc.stderr)
 
     def test_already_home(self):
         self.path.write_text("2 1\n..\n1 1\n0 0\n0 0\n")

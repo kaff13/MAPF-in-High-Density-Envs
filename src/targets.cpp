@@ -31,33 +31,34 @@ void Route::refresh(int cell) {
 }
 
 Planner::Planner(const Grid& grid, const Cells& starts, const Cells& tasks, const Options& options)
-    : g(grid), opt(options), goals(tasks), targets(int(tasks.size())), pos(starts),
-      owner(g.size, -1), routes(targets), search{g, result.stats, distance, initial, supply_cost} {
-    if (!targets || tasks.size() > starts.size() || opt.ticks < 1 || opt.ticks > 100000)
+    : grid(grid), opt(options), goals(tasks), targets(int(tasks.size())), pos(starts),
+      owner(grid.size, -1), routes(targets),
+      search{grid, result.stats, distance, initial, supply_cost} {
+    if (!targets || tasks.size() > starts.size() || opt.ticks < 1 || opt.ticks > Options::max_ticks)
         throw std::invalid_argument("invalid tasks or planner options");
-    if (opt.transit) result.stats.lane_pairs = lanes.detect(g);
+    if (opt.transit) result.stats.lane_pairs = lanes.detect(grid);
     ready.resize(targets);
-    Mask used = g.wall;
-    for (int c : tasks) {
-        if (used.at(c)) throw std::invalid_argument("invalid goal");
-        used[c] = 1;
+    Mask used = grid.wall;
+    for (int cell : tasks) {
+        if (used.at(cell)) throw std::invalid_argument("invalid goal");
+        used[cell] = 1;
     }
     if (opt.transit) {
         for (int i = 0; i < targets; ++i) {
             int exits = 0;
-            for (int n : g.neighbors[goals[i]])
-                if (n >= 0 && !used[n]) ++exits;
+            for (int neighbor : grid.neighbors[goals[i]])
+                if (neighbor >= 0 && !used[neighbor]) ++exits;
             if (exits < 2) fragile.push_back(i);
         }
         // Keep at least one vacancy mobile elsewhere.
-        const auto vacancies = std::count(g.wall.begin(), g.wall.end(), 0) - int(pos.size());
+        const auto vacancies = std::count(grid.wall.begin(), grid.wall.end(), 0) - int(pos.size());
         if (vacancies <= int(fragile.size())) fragile.resize(vacancies > 0 ? vacancies - 1 : 0);
         result.stats.protected_goals = int(fragile.size());
     }
     for (int i = 0; i < int(pos.size()); ++i) {
-        const int c = pos[i];
-        if (g.wall.at(c) || owner[c] >= 0) throw std::invalid_argument("invalid start");
-        owner[c] = i;
+        const int cell = pos[i];
+        if (grid.wall.at(cell) || owner[cell] >= 0) throw std::invalid_argument("invalid start");
+        owner[cell] = i;
     }
     initial = owner;
     result.frames.push_back(pos);
@@ -65,8 +66,8 @@ Planner::Planner(const Grid& grid, const Cells& starts, const Cells& tasks, cons
 
 Cells Planner::holes() const {
     Cells empty;
-    for (int c = 0; c < g.size; ++c)
-        if (!g.wall[c] && owner[c] < 0) empty.push_back(c);
+    for (int cell = 0; cell < grid.size; ++cell)
+        if (!grid.wall[cell] && owner[cell] < 0) empty.push_back(cell);
     return empty;
 }
 
@@ -75,71 +76,81 @@ bool Planner::initialize() {
     auto empty = holes();
     if (empty.empty()) throw std::invalid_argument("at least one vacancy required");
     vacancy_count = int(empty.size());
-    // Manhattan distance transform ignores walls exactly as in Engineering.
-    distance = g.distances(empty, Mask(g.size));
+    // Manhattan distance to vacancies ignores walls, unlike physical reachability.
+    distance = grid.distances(empty, Mask(grid.size));
     Cells priority(targets);
     std::iota(priority.begin(), priority.end(), 0);
     std::stable_sort(priority.begin(), priority.end(), [&](int a, int b) {
-        return g.distance(pos[a], goals[a]) > g.distance(pos[b], goals[b]);
+        return grid.distance(pos[a], goals[a]) > grid.distance(pos[b], goals[b]);
     });
     if (result.stats.restarts) std::rotate(priority.begin(), priority.begin() + 1, priority.end());
     std::set<Cells> tried;
     while (tried.insert(priority).second) {
-
-        supply_cost.clear();
-        ordered = false;
-        Reservations reserved;
         int failed = -1;
-        for (int i : priority) {
-            Mask blocked = g.wall;
-            auto current = reserved;
-            for (int j : priority)
-                if (i != j) {
-                    blocked[goals[j]] = 1;
-                    current.reserve({pos[j], pos[j]}, false);
-                }
-            if (g.distances({goals[i]}, blocked)[pos[i]] == inf && !blocked[pos[i]]) {
-                result.stats.stop = "disconnected";
-                return false;
-            }
-            if (opt.transit && !ordered && !current.edges.empty() &&
-                !current.reachable(g, pos[i], goals[i], blocked)) {
-                // Keep all time-indexed reservations. The absolute edge ban
-                // would make this route impossible regardless of the horizon.
-                ordered = true;
-                ++result.stats.relaxations;
-                current.edges.clear();
-                reserved.edges.clear();
-            }
-            if (opt.transit && result.stats.lane_pairs)
-                lanes.costs(g, pos[i], goals[i], initial, 1, supply_cost);
-            auto path = search.path(pos[i], goals[i], blocked, current, opt.target_limit, true,
-                                    opt.transit ? 1 : 0);
-            if (path.empty()) {
-                failed = i;
-                break;
-            }
-            routes[i].preserve = false;
-            routes[i].reset(std::move(path));
-            // Vertex reservations at t-1, t and t+1 already forbid simultaneous swaps.
-            // In timed mode, permit later traffic in the reverse direction.
-            reserved.reserve(routes[i].path, !ordered);
-        }
-        if (failed < 0) {
-            if (ordered) {
-                for (int i = 0; i < targets; ++i) {
-                    routes[i].preserve = true;
-                    routes[i].step = 0;
-                    routes[i].refresh(pos[i]);
-                }
-            }
+        if (plan_routes(priority, failed)) {
+            if (ordered) preserve_visits();
             return true;
         }
-        std::rotate(priority.begin(), std::find(priority.begin(), priority.end(), failed),
-                    std::find(priority.begin(), priority.end(), failed) + 1);
+        // A reachability failure cannot be repaired by changing the priority.
+        if (failed < 0) return false;
+        auto target = std::find(priority.begin(), priority.end(), failed);
+        std::rotate(priority.begin(), target, target + 1);
     }
     result.stats.stop = result.stats.limits ? "target_limit" : "priority_cycle";
     return false;
 }
 
+// On a failed search, report the target to move to the front of the next pass.
+bool Planner::plan_routes(const Cells& priority, int& failed) {
+    supply_cost.clear();
+    ordered = false;
+    Reservations reserved;
+
+    for (int i : priority) {
+        Mask blocked = grid.wall;
+        auto current = reserved;
+        for (int j : priority)
+            if (i != j) {
+                blocked[goals[j]] = 1;
+                current.reserve({pos[j], pos[j]}, false);
+            }
+        if (grid.distances({goals[i]}, blocked)[pos[i]] == inf && !blocked[pos[i]]) {
+            result.stats.disconnected_target = i;
+            result.stats.stop = "disconnected";
+            return false;
+        }
+        if (opt.transit && !ordered && !current.edges.empty() &&
+            !current.reachable(grid, pos[i], goals[i], blocked)) {
+            // Keep all time-indexed reservations. The absolute edge ban
+            // would make this route impossible regardless of the horizon.
+            ordered = true;
+            ++result.stats.relaxations;
+            current.edges.clear();
+            reserved.edges.clear();
+        }
+        if (opt.transit && result.stats.lane_pairs)
+            lanes.costs(grid, pos[i], goals[i], initial, 1, supply_cost);
+        auto path = search.path(pos[i], goals[i], blocked, current, opt.target_limit, true,
+                                opt.transit ? 1 : 0);
+        if (path.empty()) {
+            failed = i;
+            return false;
+        }
+        routes[i].preserve = false;
+        routes[i].reset(std::move(path));
+        // Vertex reservations at t-1, t and t+1 already forbid simultaneous swaps.
+        // In timed mode, permit later traffic in the reverse direction.
+        reserved.reserve(routes[i].path, !ordered);
+    }
+    return true;
+}
+
+// Timed reservations allow separate visits to the same intersection.
+void Planner::preserve_visits() {
+    for (int i = 0; i < targets; ++i) {
+        routes[i].preserve = true;
+        routes[i].step = 0;
+        routes[i].refresh(pos[i]);
+    }
+}
 } // namespace hd

@@ -51,6 +51,17 @@ void write_solution(std::ostream& out, const Result& result, int h) {
 int main(int argc, char** argv) {
     try {
         std::ios::sync_with_stdio(false);
+        if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
+            std::cout << "Usage: transit INSTANCE [--base] [--ticks N]\n"
+                         "Plan a .hd instance with Transit and write JSON to stdout.\n"
+                         "  --base     Use the native C++ baseline.\n"
+                         "  --ticks N  Limit planning to 1.."
+                      << Options::max_ticks << " ticks (default " << Options::default_ticks << ", "
+                      << Options::large_grid_ticks << " above " << Options::large_grid_threshold
+                      << " cells).\nExit codes: 0 solved, 1 error, 2 stopped without a plan.\n"
+                         "Example: build/transit examples/small/input.hd\n";
+            return 0;
+        }
         if (argc < 2) throw std::invalid_argument("usage: transit INSTANCE [--base] [--ticks N]");
         Options opt;
         bool custom = false;
@@ -70,7 +81,7 @@ int main(int argc, char** argv) {
         std::ifstream in(argv[1]);
         if (!in) throw std::runtime_error("cannot read instance");
         int w = read_number(in, 1, 10000000), h = read_number(in, 1, 10000000 / w);
-        if (!custom && w * h > 96000) opt.ticks = 2000;
+        if (!custom && w * h > Options::large_grid_threshold) opt.ticks = Options::large_grid_ticks;
         Cells walls;
         for (int y = 0; y < h; ++y) {
             std::string row;
@@ -86,8 +97,20 @@ int main(int argc, char** argv) {
         auto goals = points(in, targets, w, h);
         std::string extra;
         if (in >> extra) throw std::invalid_argument("unexpected trailing data");
-        auto result = solve(Grid(w, h, walls), starts, goals, opt);
+        const Grid grid(w, h, walls);
+        auto result = solve(grid, starts, goals, opt);
         write_solution(std::cout, result, h);
+        // A route may be cut off by a goal reservation even on a connected grid.
+        // Diagnose this only after planning, preserving the JSON and exit code.
+        if (const int id = result.stats.disconnected_target; id >= 0) {
+            const int start = result.frames.back()[id];
+            std::cerr << "transit: target " << id;
+            if (grid.distances({goals[id]}, grid.wall)[start] == inf)
+                std::cerr << " cannot reach its goal through traversable cells.\n";
+            else
+                std::cerr
+                    << " has no route with other goals blocked. The grid alone admits a path.\n";
+        }
         return result.stats.stop == "solved" ? 0 : 2;
     } catch (const std::exception& e) {
         std::cerr << "transit: " << e.what() << '\n';
