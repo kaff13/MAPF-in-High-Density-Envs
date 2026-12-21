@@ -1,5 +1,7 @@
 # MAPF-HD: Multi-Agent Path Finding in High-Density Environments
 
+[Transit — C++20 implementation, build instructions and example](transit/README.md)
+
 This repository provides the official implementation of MAPF-HD, a framework for multi-agent path finding in high-density grid environments.
 
 
