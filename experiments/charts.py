@@ -16,7 +16,7 @@ import numpy as np
 from . import map_figures
 from .analyze import ROOT, DATA, inputs, raw, get, data as records, ok as solved, read
 
-OUT = ROOT / "figures"
+OUT = ROOT / "docs/figures"
 
 
 def successes(keys, method):
@@ -529,7 +529,7 @@ def build():
     if titles.keys() != plots.keys():
         raise ValueError("Figure list does not match the dashboard")
     with PdfPages(
-        OUT / "results.pdf",
+        ROOT / "build/results.pdf",
         metadata={"CreationDate": None, "Title": "Transit · MAPF-HD"},
     ) as book:
         for name, title in titles.items():

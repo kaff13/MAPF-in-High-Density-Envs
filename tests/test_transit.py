@@ -33,7 +33,7 @@ class TransitTests(unittest.TestCase):
         self.path = Path(tmp.name) / "test.hd"
 
     def test_examples(self):
-        for example in ("intro", "small", "warehouse", "large"):
+        for example in ("intro", "small", "warehouse"):
             with self.subTest(example=example):
                 folder = ROOT / "examples" / example
                 path = folder / "input.hd"
@@ -42,6 +42,21 @@ class TransitTests(unittest.TestCase):
                 plan = json.loads(proc.stdout)
                 self.assertEqual(plan, json.loads((folder / "output.json").read_text()))
                 self.assertEqual(validate(read(path), plan), plan["makespan"])
+
+    def test_generated_warehouse(self):
+        key = "scale-racks-144x144-t48-d090-s6101"
+        self.path.write_text(encode(generate(index()[key])))
+        proc = run(self.path)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        plan = json.loads(proc.stdout)
+        self.assertEqual(validate(read(self.path), plan), 294)
+        reference = next(
+            row
+            for row in csv_rows("parity.csv")
+            if row["case"] == key and row["solver"] == "transit_1200"
+        )
+        moves = json.dumps(plan["moves"], separators=(",", ":")).encode()
+        self.assertEqual(hashlib.sha256(moves).hexdigest(), reference["moves_sha256"])
 
     def test_archived_moves(self):
         inputs = index()

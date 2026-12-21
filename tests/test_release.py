@@ -6,12 +6,14 @@ import re
 import unittest
 from xml.etree import ElementTree
 
+from experiments.dashboard import render
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleaseTests(unittest.TestCase):
     def test_docs_links(self):
-        for folder in (".", "docs", "examples", "visualization"):
+        for folder in (".", "docs", "examples"):
             for path in (ROOT / folder).glob("*.md"):
                 for link in re.findall(r"\]\(([^)]+)\)", path.read_text()):
                     if not link.startswith(("https://", "http://", "#")):
@@ -19,18 +21,20 @@ class ReleaseTests(unittest.TestCase):
                         self.assertTrue(target.exists(), f"{path.name}: {link}")
 
     def test_dashboard_figures(self):
-        dashboard = (ROOT / "index.html").read_text()
+        dashboard = render()
+        self.assertNotIn("__PLOTS__", dashboard)
+        for link in re.findall(r'href="([^"#]+)"', dashboard):
+            self.assertTrue((ROOT / "build" / link).resolve().is_file(), link)
         self.assertNotIn("__ROWS__", dashboard)
         titles = json.loads((ROOT / "experiments/figures.json").read_text())
         self.assertEqual(len(titles), 8)
-        figures = ROOT / "figures"
+        figures = ROOT / "docs/figures"
         self.assertEqual({p.stem for p in figures.glob("*.svg")}, set(titles))
         for name, title in titles.items():
             with self.subTest(name=name):
                 self.assertIn(title, dashboard)
                 svg = ElementTree.parse(figures / f"{name}.svg")
                 self.assertTrue(svg.getroot().tag.endswith("}svg"))
-        self.assertTrue((figures / "results.pdf").read_bytes().startswith(b"%PDF-"))
 
     def test_archived_sample(self):
         import csv

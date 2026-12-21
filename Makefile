@@ -6,7 +6,7 @@ SOURCES := $(wildcard src/*.cpp)
 OBJ := $(patsubst src/%.cpp,build/%.o,$(SOURCES))
 CORE := $(filter-out build/main.o,$(OBJ))
 
-.PHONY: all example test parity visualize benchmark plots charts map-figures dashboard movies
+.PHONY: all example test parity visualize benchmark plots dashboard
 all: build/transit
 
 build/%.o: src/%.cpp
@@ -33,18 +33,14 @@ parity: all
 	$(PYTHON) experiments/parity.py
 
 visualize: example
-	$(PYTHON) visualization/view.py examples/small/input.hd build/example.json build/replay.html
+	$(PYTHON) tools/view.py examples/small/input.hd build/example.json build/replay.html
 
 benchmark: all
 	$(PYTHON) experiments/run.py --limit 3
 
-charts map-figures: plots
 plots:
 	$(PYTHON) -m experiments.analyze
 	$(PYTHON) -m experiments.charts
 
 dashboard:
-	$(PYTHON) visualization/dashboard.py
-
-movies: all
-	$(PYTHON) visualization/render.py --large
+	$(PYTHON) experiments/dashboard.py

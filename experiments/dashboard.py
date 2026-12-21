@@ -4,15 +4,15 @@ from pathlib import Path
 import json
 import csv
 
-R = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def rows(p):
-    with (R / p).open() as f:
+    with (ROOT / p).open() as f:
         return list(csv.DictReader(f))
 
 
-def build():
+def render():
     index = {r["case"]: r for r in rows("datasets/inputs.csv")}
     data = []
     for r in rows("experiments/results/attempts.csv"):
@@ -31,7 +31,7 @@ def build():
                 r["detail"],
             ]
         )
-    plots = json.loads((R / "experiments/figures.json").read_text())
+    plots = json.loads((ROOT / "experiments/figures.json").read_text())
     template = (
         Path(__file__)
         .with_suffix(".html")
@@ -40,15 +40,14 @@ def build():
             "__PLOTS__", json.dumps(plots, ensure_ascii=False).replace("<", "\\u003c")
         )
     )
-    (R / "index.html").write_text(
-        template.replace(
-            "__ROWS__",
-            json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace(
-                "<", "\\u003c"
-            ),
-        )
+    return template.replace(
+        "__ROWS__",
+        json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c"),
     )
 
 
 if __name__ == "__main__":
-    build()
+    output = ROOT / "build/dashboard.html"
+    output.parent.mkdir(exist_ok=True)
+    output.write_text(render())
+    print(output)

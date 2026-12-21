@@ -4,7 +4,6 @@ from pathlib import Path
 import sys
 import json
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from validate import read, validate
 
 

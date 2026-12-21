@@ -7,7 +7,7 @@
   "sha256": {
     "solver/phans_null_agent_swapping.py": "114b2cee188ae2890e03763436bedde0bc1c4ce79b5f34953baaede78b13736d",
     "solver/a_star.py": "af2dc9f37b26126353dc658d306b7ed6f2fbb1c011913a9973aac03b61535ab8",
-    "LICENCE.md": "d47d86c25464a87f1dbea9bbf3790d74abfc75c8877cfcc259735dad6fbd7fb1",
+    "LICENCE": "d47d86c25464a87f1dbea9bbf3790d74abfc75c8877cfcc259735dad6fbd7fb1",
     "solver/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 }
