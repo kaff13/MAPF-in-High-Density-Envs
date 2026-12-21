@@ -1,7 +1,0 @@
-base,solver,cases,solved,new,lost,common,errors,shorter,longer,worst_loss_ticks,worst_case,speedup,delta_pct,p90_pct,delta_low95,delta_high95,seeds
-br_lacam,phans,2,0,0,0,0,0,0,0,0,,,,,,,0
-br_lacam,cpp,2,1,1,0,0,0,0,0,0,,,,,,,0
-br_lacam,br_heuristic,2,0,0,0,0,0,0,0,0,,,,,,,0
-br_lacam,br_pibt,2,0,0,0,0,0,0,0,0,,,,,,,0
-br_lacam,transit,2,2,2,0,0,0,0,0,0,,,,,,,0
-br_lacam,transit_portfolio,2,2,2,0,0,0,0,0,0,,,,,,,0

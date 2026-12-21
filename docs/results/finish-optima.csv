@@ -1,9 +1,0 @@
-instance_id,default_status,optimum,expanded,bottleneck,cpp,matching,phans,tr_ac,tr_c2,tr_c4,tr_det,tr_det_ac,tr_det_c2,tr_det_c4,tr_portfolio_access,tr_pot,tr_pot_ac,tr_pot_c2,tr_pot_c4,tr_pot_det,tr_pot_det_ac,tr_pot_det_c2,tr_pot_det_c4,transit
-micro-4-s4120,solved,5,542,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-micro-4-s4121,solved,11,14171,6,3,6,5,10,8,8,10,10,10,10,3,4,4,4,6,4,4,4,6,10
-micro-4-s4122,solved,11,12250,5,0,4,0,2,2,4,2,2,2,4,2,2,2,2,4,2,2,2,4,2
-micro-4-s4123,solved,11,14511,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-micro-5-s4120,state_limit,18,93380,9,7,9,7,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3
-micro-5-s4121,state_limit,20,143472,10,8,10,8,2,2,8,2,2,2,8,2,6,6,6,6,6,6,6,6,2
-micro-5-s4122,solved,10,28399,4,0,2,4,2,4,4,2,2,4,4,2,2,2,4,4,2,2,4,4,2
-micro-5-s4123,state_limit,21,138601,,12,,12,4,4,5,4,4,4,5,4,4,4,4,5,4,4,4,5,4

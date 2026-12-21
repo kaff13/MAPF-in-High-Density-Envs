@@ -1,0 +1,46 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transit · просмотр плана</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1450px;padding:4vw;background:#f2f6f8;color:#102840;font:17px system-ui}header,section,footer{display:flex;gap:16px;align-items:center;justify-content:space-between}small{color:#007f72;font-weight:700;letter-spacing:.13em}h1{font-size:clamp(24px,4vw,48px);margin:12px 0 24px}article{padding:18px;border-radius:16px;background:white;min-width:0;flex:1}canvas{width:100%;display:block;max-height:58vh;object-fit:contain}h3{margin:0 0 16px;display:flex;justify-content:space-between}b{color:#007f72}button,select{cursor:pointer;background:white;font:inherit;border:1px solid #d5e0e4;color:#102840;border-radius:9px;padding:10px 15px}#play{background:#007f72;color:white;min-width:112px}footer{margin-top:24px;flex-wrap:wrap}input{flex:1;accent-color:#007f72}p{color:#455f76;font-size:15px}span{color:#225bde}@media(max-width:720px){section{display:block}article{margin-bottom:14px}input{min-width:100%;order:-1}footer{gap:4px}button,select{padding:8px}}
+</style>
+<header><small>MAPF-HD  /  TRANSIT</small><b id="stats"></b></header>
+<h1 id="title"></h1><section id="boards"></section>
+<footer><button id="play">Пуск</button><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Вперёд">→</button><input id="tick" type="range" min="0" value="0" aria-label="Такт"><label>Скорость <select id="rate"><option>1</option><option selected>4</option><option>10</option><option>25</option></select> такт/с</label></footer>
+<p><span>● Целевые агенты</span>　 <b>□ Цели</b>　 ● Блокеры　 ■ Препятствия</p>
+<script>
+const [rows,starts,goals,plans]=[["..............","..............","..@@......@@..","..@@......@@..","..@@......@@..","..............",".............."],[[12,6],[1,1],[13,4],[5,4],[6,0],[4,2],[5,6],[12,3],[8,3],[6,6],[7,4],[2,6],[1,3],[13,3],[13,5],[13,0],[5,1],[12,1],[9,0],[3,6],[8,6],[6,2],[5,0],[0,3],[4,0],[10,1],[3,0],[1,6],[5,5],[3,1],[2,1],[4,1],[3,5],[1,5],[4,4],[5,3],[8,2],[0,6],[10,6],[13,2],[13,1],[9,2],[1,4],[8,1],[6,5],[11,5],[0,5],[9,6],[0,1],[7,6],[11,0],[9,3],[5,2],[6,1],[10,0],[7,0],[6,4],[0,4],[11,6],[12,2],[12,0],[8,0],[4,6],[8,4],[7,5],[7,2],[7,3],[2,0],[4,5],[1,0],[4,3],[2,5],[1,2],[7,1],[12,5],[0,0],[10,5]],[[0,0],[13,0]],[{"status":"solved","makespan":44,"moves":[[[14,13,6],[17,11,1],[21,6,3],[25,9,1],[48,0,2],[64,8,5]],[[17,10,1],[44,7,5],[53,6,2],[59,12,1],[74,13,5],[75,0,1]],[[0,12,5],[4,6,1],[7,12,2],[28,6,5],[59,11,1],[69,0,0]],[[0,12,4],[3,5,5],[4,6,0],[14,12,6],[67,1,0],[76,9,5]],[[0,12,3],[4,6,1],[14,13,6],[30,2,0],[35,5,4],[45,10,5],[51,9,4],[74,12,5]],[[1,2,1],[2,12,4],[4,6,0],[41,9,3],[52,5,3],[58,12,6],[74,11,5]],[[2,12,5],[4,6,1],[13,13,4],[16,5,2],[25,9,2],[38,11,6],[59,12,1],[67,1,1]],[[13,12,4],[17,11,1],[18,9,1],[30,1,0],[31,5,1],[39,13,3],[45,10,6],[55,6,0]],[[7,13,2],[18,10,1],[26,2,0],[39,13,4],[45,10,5],[54,9,0]],[[0,12,2],[7,13,3],[29,3,0],[45,10,6],[50,10,0],[54,9,1]],[[1,3,1],[40,13,2],[50,9,0],[73,7,0],[76,10,5]],[[1,4,1],[2,13,5],[7,12,3],[26,2,1],[51,9,5],[59,13,1],[73,7,1]],[[0,12,1],[26,2,0],[29,3,1],[40,13,3],[41,9,4],[61,7,0],[74,12,5]],[[24,3,0],[25,9,3],[43,8,0],[59,13,2],[76,11,5]],[[15,13,1],[22,4,0],[51,10,5],[54,9,2],[73,8,1]],[[4,7,1],[31,5,0],[41,9,5],[50,9,1],[60,13,0]],[[0,12,0],[1,5,1],[25,9,4],[55,6,1]],[[0,11,0],[17,12,1],[22,4,1],[29,2,1],[54,9,3],[55,6,0]],[[0,10,0],[1,6,1],[17,12,0],[18,11,1],[22,4,0],[24,3,1],[50,9,2]],[[0,9,0],[5,4,1],[18,11,0],[22,3,0],[31,5,1],[73,9,1]],[[31,5,0],[43,8,1],[73,10,1]],[[0,8,0],[16,5,1],[31,4,0],[43,9,1],[73,11,1]],[[4,8,1],[5,4,2],[16,5,2],[43,10,1],[55,5,0],[73,12,1]],[[1,7,1],[31,4,1]],[[43,10,0],[50,9,1],[53,6,1],[55,5,1],[61,6,0]],[[0,7,0],[36,9,2],[50,9,0],[65,6,2]],[[4,9,1],[65,7,2]],[[1,8,1],[53,6,2],[65,8,2]],[[61,6,1],[65,7,2],[73,12,2]],[[0,6,0],[36,8,2],[61,7,1]],[[0,5,0],[4,9,2],[55,6,1],[61,7,0]],[[0,4,0],[1,9,1],[31,5,1],[50,8,0],[55,6,0],[61,7,1]],[[1,10,1],[24,4,1],[31,5,0],[43,9,0],[55,7,0]],[[1,11,1],[18,10,0],[22,3,1],[24,5,1],[31,6,0]],[[0,3,0],[1,12,1],[17,11,0],[22,4,1],[24,5,0]],[[1,12,0],[4,9,1],[22,4,0],[29,3,1]],[[15,12,1],[26,2,1],[29,4,1]],[[0,2,0],[26,3,1],[29,5,1],[60,13,1]],[[1,13,0],[26,3,0],[67,2,1]],[[30,1,1],[67,3,1]],[[0,1,0],[30,2,1]],[[75,1,1]],[[69,0,1]],[[0,0,0]]]},{"status":"solved","makespan":38,"lane_pairs":1,"flow_moves":31,"moves":[[[14,13,6],[25,11,1],[43,9,1],[48,0,2],[63,9,4],[66,6,3],[74,12,4],[76,9,5]],[[0,12,5],[2,13,5],[8,7,3],[43,10,1],[45,10,5],[73,8,1],[75,0,1],[76,8,5]],[[0,11,5],[45,9,5],[53,7,1],[58,12,6],[69,0,0],[73,9,1],[74,13,4],[76,8,4]],[[0,10,5],[2,12,5],[7,12,4],[16,6,1],[36,8,1],[38,11,6],[45,8,5],[67,1,0],[76,8,3]],[[0,9,5],[2,11,5],[30,2,0],[31,5,1],[45,8,4],[47,10,6],[59,12,3],[74,13,5],[76,8,2]],[[0,8,5],[1,2,1],[13,13,4],[17,12,2],[20,9,6],[29,4,1],[45,8,3],[74,12,5]],[[0,8,4],[1,3,1],[25,12,1],[39,13,3],[49,8,6],[63,9,5],[67,1,1],[74,13,5]],[[7,12,5],[17,13,2],[30,2,1],[43,11,1],[49,8,5],[51,9,4],[63,10,5],[64,7,6],[67,1,0]],[[10,7,5],[25,12,2],[26,2,0],[45,9,3],[59,12,4],[63,9,5],[64,8,6],[72,1,1],[73,10,1]],[[0,8,3],[9,7,6],[12,1,2],[24,3,0],[25,12,3],[36,9,1],[43,12,1],[56,7,4],[63,10,5]],[[3,6,4],[29,4,0],[42,1,3],[43,12,2],[44,6,6],[51,9,5],[56,8,4],[73,11,1],[76,8,1]],[[0,8,2],[1,4,1],[8,7,4],[10,6,5],[35,5,4],[36,10,1],[42,1,4],[51,9,4],[73,12,1]],[[8,7,5],[12,1,3],[24,3,1],[36,11,1],[52,5,3],[56,8,3],[63,9,5],[66,7,3],[76,9,1]],[[0,8,1],[2,10,5],[3,7,4],[12,1,2],[21,6,3],[29,3,0],[31,5,2],[51,8,4]],[[1,5,1],[7,11,5],[12,1,3],[22,4,0],[35,6,4],[41,8,2],[63,9,4],[65,6,2]],[[4,5,0],[22,4,1],[34,5,4],[49,9,5],[53,7,2],[72,1,2],[74,12,5],[76,9,2]],[[4,4,0],[8,8,5],[16,6,0],[30,1,1],[55,7,1],[68,4,4],[74,13,5]],[[1,6,1],[3,7,5],[16,5,0],[24,2,1],[32,4,5],[59,12,5],[61,7,0]],[[0,8,0],[16,5,1],[22,3,1],[25,12,4],[61,6,0],[66,7,4],[71,3,5]],[[0,7,0],[4,4,1],[21,7,3],[33,2,5],[43,12,3],[55,8,1],[61,5,0]],[[0,6,0],[1,7,1],[42,1,5],[52,6,3],[55,8,0],[61,4,0],[73,12,2]],[[0,5,0],[1,8,1],[12,1,4],[16,6,1],[36,12,1],[55,7,0],[70,5,3]],[[1,9,1],[4,5,1],[16,6,0],[18,8,0],[68,4,3],[72,1,3]],[[1,10,1],[4,6,1],[30,1,2],[32,4,4],[54,9,0],[61,4,1]],[[0,4,0],[1,11,1],[24,1,1],[50,10,0],[61,5,1],[71,4,5]],[[1,11,0],[22,4,1],[26,2,1],[33,3,5]],[[29,3,1],[36,11,1],[42,2,5]],[[0,3,0],[12,1,5],[60,12,1]],[[0,2,0],[1,12,0],[72,1,4]],[[30,1,3],[36,11,0]],[[24,1,2],[60,11,1]],[[40,12,1],[67,1,1]],[[0,1,0],[15,13,1]],[[1,13,0],[26,2,0]],[[67,2,1]],[[75,1,1]],[[69,0,1]],[[0,0,0]]]}]];
+const $=id=>document.getElementById(id),w=rows[0].length,h=rows.length,z=Math.min(100,1600/Math.max(w,h)),n=goals.length;
+const slider=$('tick'),max=Math.max(...plans.map(p=>p.makespan));
+slider.max=max;$('title').textContent=plans.length===2?'Один старт, два плана':'Движение агентов';
+$('stats').textContent=w+'×'+h+'   /   '+starts.length+' агентов';
+const boards=plans.map((p,i)=>{
+ const el=document.createElement('article');
+ el.innerHTML='<h3>'+(i===plans.length-1?'Transit':'PHANS')+'<b></b></h3><canvas></canvas>';
+ $('boards').append(el);
+ const c=el.querySelector('canvas');c.width=w*z;c.height=h*z;
+ return {p,ctx:c.getContext('2d'),status:el.querySelector('b'),at:0,pos:starts.slice()};
+});
+let t=0,running=false,then;
+function render(){
+ slider.value=Math.floor(t);
+ for(const b of boards){
+  const {p,ctx}=b,step=Math.min(p.makespan,Math.floor(t));
+  if(step<b.at){b.at=0;b.pos=starts.slice()}
+  while(b.at<step){for(const [i,x,y] of p.moves[b.at++])b.pos[i]=[x,y]}
+  const pos=b.pos.slice();
+  for(const [i,x,y] of (p.moves[step]||[])){const [a,c]=pos[i];pos[i]=[a+(x-a)*(t-step),c+(y-c)*(t-step)]}
+  b.status.textContent=step+' / '+p.makespan;
+  ctx.clearRect(0,0,w*z,h*z);ctx.strokeStyle='#e2ebef';ctx.lineWidth=1;
+  rows.forEach((row,y)=>[...row].forEach((a,x)=>{if(a==='@'){ctx.fillStyle='#102840';ctx.fillRect(x*z,y*z,z,z)}else if(z>12)ctx.strokeRect(x*z,y*z,z,z)}));
+  pos.forEach(([x,y],i)=>{ctx.beginPath();ctx.fillStyle=i<n?'#225bde':'#93a8b8';ctx.arc((x+.5)*z,(y+.5)*z,z*(i<n ? .38 : .30),0,2*Math.PI);ctx.fill()});
+  ctx.strokeStyle='#00846f';ctx.lineWidth=Math.max(2,z*.055);goals.forEach(([x,y])=>ctx.strokeRect((x+.055)*z,(y+.055)*z,z*.89,z*.89));
+  if(z>28){ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+(z*.29)+'px system-ui';
+   for(const [lst,color] of [[goals,'#004936'],[pos.slice(0,n),'white']]){ctx.fillStyle=color;lst.forEach(([x,y],i)=>ctx.fillText(i+1,(x+.5)*z,(y+.5)*z))}}
+ }
+}
+function stop(){running=false;$('play').textContent='Пуск'}
+function frame(now){if(!running)return;t=Math.min(max,t+(now-then)*Number($('rate').value)/1000);then=now;render();if(t>=max)stop();else requestAnimationFrame(frame)}
+$('play').onclick=()=>{if(running)return stop();if(t>=max)t=0;then=performance.now();running=true;$('play').textContent='Пауза';requestAnimationFrame(frame)};
+function seek(x){stop();t=Math.min(max,Math.max(0,x));render()}
+slider.oninput=()=>seek(+slider.value);$('next').onclick=()=>seek(Math.floor(t)+1);$('prev').onclick=()=>seek(Math.ceil(t)-1);render();
+</script></html>

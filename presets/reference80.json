@@ -1,6 +1,0 @@
-{
-  "maps": ["pillars-70x42", "aisles-100x60"],
-  "densities": [50,75,90,95], "seeds": [100,101,102,103,104,105,106,107,108,109],
-  "solvers": ["phans","cpp","wave_visits","wave_visits_duo"],
-  "timeout": 15, "workers": 1
-}

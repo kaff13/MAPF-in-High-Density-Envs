@@ -1,7 +1,0 @@
-{
-  "maps": ["toyota-env1", "toyota-env2"],
-  "densities": [90],
-  "seeds": [100],
-  "solvers": ["phans", "engineering", "cpp_exact", "cpp", "window12", "hybrid"],
-  "timeout": 5, "workers": 1
-}

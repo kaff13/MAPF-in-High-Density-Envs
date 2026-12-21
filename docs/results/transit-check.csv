@@ -1,5 +1,0 @@
-case,agents,solver,ticks,lower_bound,status,makespan,remaining,stop
-aisles-200x120-t48-d090-s1401,11866,transit,300,250,solved,287,0,solved
-aisles-200x120-t48-d090-s1402,11866,transit,300,285,solved,297,0,solved
-aisles-400x240-t48-d090-s1401,42048,transit_600,600,545,solved,580,0,solved
-aisles-400x240-t48-d090-s1402,42048,transit_600,600,563,solved,584,0,solved

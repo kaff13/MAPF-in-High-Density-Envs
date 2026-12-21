@@ -1,7 +1,0 @@
-base,solver,cases,solved,new,lost,common,errors,shorter,longer,worst_loss_ticks,worst_case,speedup,delta_pct,p90_pct,delta_low95,delta_high95,seeds
-br_lacam,phans,16,16,0,0,16,0,16,0,0,,0.0012,-45.9734,-26.9841,,,2
-br_lacam,cpp,16,16,0,0,16,0,16,0,0,,0.1252,-47.6765,-26.9841,,,2
-br_lacam,br_heuristic,16,13,0,3,13,0,2,9,143,toyota-env3-d090-s3100,2.2326,25.1366,92.1429,,,2
-br_lacam,br_pibt,16,16,0,0,16,0,0,0,0,,1.1815,0.0,0.0,,,2
-br_lacam,transit,16,16,0,0,16,0,16,0,0,,0.6454,-51.2571,-25.0,,,2
-br_lacam,transit_portfolio,16,16,0,0,16,0,16,0,0,,0.279,-52.0904,-25.0,,,2

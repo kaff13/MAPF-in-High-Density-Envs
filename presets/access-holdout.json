@@ -1,8 +1,0 @@
-{
-  "maps": ["pillars-140x84-t48"],
-  "densities": [95],
-  "seeds": [1301, 1302],
-  "solvers": ["phans", "cpp", "wave_visits", "protect", "unseal"],
-  "timeout": 15,
-  "workers": 1
-}

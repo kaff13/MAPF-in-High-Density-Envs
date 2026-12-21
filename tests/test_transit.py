@@ -1,140 +1,155 @@
-"""Warehouse scale and regression tests for the through lanes and vacancy flow."""
+"""Public contract and negative tests for the standalone planner and validator."""
 
-import unittest
 from pathlib import Path
+import csv
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
 
-from benchmark.validation import check_trace
-from lab.experiment import read_config
-from lab.maps import generate
-from lab.solvers import STRATEGIES, plan
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "datasets")]
+from validate import read, validate  # noqa: E402
+from generate import encode, generate, index  # noqa: E402
+
+
+def run(path, *args):
+    return subprocess.run(
+        [ROOT / "build/transit", path, *args], capture_output=True, timeout=30
+    )
+
+
+def csv_rows(file):
+    with (ROOT / "experiments/results" / file).open() as f:
+        return list(csv.DictReader(f))
 
 
 class TransitTests(unittest.TestCase):
-    def test_limit_is_enforced_before_compaction(self):
-        for seed in (1201, 1202):
-            with self.subTest(seed=seed):
-                case = generate("aisles-200x120-t48", 90, seed)
-                frames, stats = plan(case, **STRATEGIES["transit"])
-                check = check_trace(case, frames)
-                self.assertEqual(check.status, "solved", check.detail)
-                self.assertLessEqual(check.makespan + stats["saved_ticks"], 300)
-                self.assertEqual(stats["lane_pairs"], 5)
-                self.assertGreater(stats["flow_moves"], 0)
-                self.assertEqual(stats["stop"], "solved")
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "test.hd"
 
-    def test_scaled_warehouse_and_horizons(self):
-        source = Path(__file__).resolve().parents[1] / "presets"
-        for ticks in (300, 600):
-            cfg = read_config(source / f"transit-{ticks}.json")
-            for solver in cfg["solvers"]:
-                if solver != "phans":
-                    self.assertEqual(STRATEGIES[solver].get("ticks", 300), ticks)
-        case = generate("aisles-400x240-t48", 90, 1201)
-        self.assertEqual((case.map.width, case.map.height), (400, 240))
-        self.assertEqual(len(case.map.goals), 48)
-        self.assertEqual((len(case.starts), case.empty_cells), (42048, 4672))
-        self.assertEqual(STRATEGIES["transit"] | {"ticks": 600}, STRATEGIES["transit_600"])
+    def test_examples(self):
+        for example in ("intro", "small", "warehouse", "large"):
+            with self.subTest(example=example):
+                folder = ROOT / "examples" / example
+                path = folder / "input.hd"
+                proc = run(path)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                plan = json.loads(proc.stdout)
+                self.assertEqual(plan, json.loads((folder / "output.json").read_text()))
+                self.assertEqual(validate(read(path), plan), plan["makespan"])
 
-    def test_same_control_configuration(self):
-        base = STRATEGIES["aisle"]
-        self.assertEqual(STRATEGIES["aisle_flow"], base | {"flow": True})
-        self.assertEqual(STRATEGIES["aisle_lanes"], base | {"lanes": True})
-        self.assertEqual(STRATEGIES["transit"], base | {"flow": True, "lanes": True})
+    def test_archived_moves(self):
+        inputs = index()
+        for row in csv_rows("parity.csv")[:16]:
+            self.path.write_text(encode(generate(inputs[row["case"]])))
+            opts = ["--base"] if row["solver"].startswith("cpp_") else []
+            proc = run(self.path, *opts)
+            self.assertEqual(proc.returncode, 0)
+            raw = json.dumps(
+                json.loads(proc.stdout)["moves"], separators=(",", ":")
+            ).encode()
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), row["moves_sha256"])
 
-    def test_cost_policies_and_flow_constraints(self):
-        case = generate("toyota-env1", 90, 100)
-        for opts in (
-            dict(flow=True),
-            dict(lanes=True, supply=True),
-            dict(lanes=True, congestion=1),
-            dict(lanes=True, repair=True),
-        ):
-            with self.assertRaises(ValueError):
-                plan(case, **opts)
-
-    def test_flow_respects_a_tight_horizon(self):
-        case = generate("toyota-env2", 90, 100)
-        frames, stats = plan(case, **STRATEGIES["transit"], ticks=3)
-        self.assertEqual(stats["stop"], "tick_limit")
-        self.assertEqual(len(frames), 4)
-        self.assertEqual(check_trace(case, frames).status, "unsolved")
-
-    def test_transit_choices_match_standalone_runs(self):
-        for name, density, limit in (
-            ("toyota-env2", 90, 2),
-            ("toyota-env4", 90, 300),
-            ("aisles-100x60", 90, 300),
-        ):
-            case = generate(name, density, 111)
-            policies = ["fixed", "ahead", "adaptive"]
-            plans = [
-                plan(case, **STRATEGIES[s], ticks=limit)
-                for s in ("transit", "transit_ahead", "transit_adaptive")
-            ]
-            for mode, count in (("duo", 2), ("portfolio", 3)):
-                ticks = [check_trace(case, f).makespan for f, _ in plans[:count]]
-                winner = min(
-                    range(count), key=lambda i: limit + 1 if ticks[i] is None else ticks[i]
-                )
-                frames, stats = plan(case, **STRATEGIES["transit_" + mode], ticks=limit)
-                self.assertEqual(stats["pass_ticks"], [-1 if n is None else n for n in ticks])
-                self.assertEqual(stats["selected_policy"], policies[winner])
-                self.assertEqual(frames, plans[winner][0])
-                self.assertEqual(stats["expanded"], sum(s["expanded"] for _, s in plans[:count]))
-            frames, stats = plan(case, **STRATEGIES["transit_auto"], ticks=limit)
-            self.assertEqual(len(stats["pass_ticks"]), 1)
-            key = stats["selected_policy"]
-            expected = "transit" if key == "fixed" else "transit_" + key
-            self.assertEqual(frames, plan(case, **STRATEGIES[expected], ticks=limit)[0])
-            for bad in (
-                dict(transit_mode="nonsense"),
-                dict(window=0),
-                dict(feedback=True),
-                dict(duo=True),
-            ):
-                with self.assertRaises(ValueError):
-                    plan(case, **(STRATEGIES["transit_duo"] | bad))
-
-    def test_warehouse_goals_and_distance_table(self):
-        from lab.maps import CATALOG, _DistanceTable, distances
-
-        small = CATALOG["toyota-env4"]
+    def test_baseline_identity(self):
+        pin = json.loads((ROOT / "experiments/phans.lock.json").read_text())
+        for path, sha in pin["sha256"].items():
+            self.assertEqual(
+                hashlib.sha256(
+                    (ROOT / "baselines/phans" / path).read_bytes()
+                ).hexdigest(),
+                sha,
+            )
+        small = ROOT / "examples/small"
         self.assertEqual(
-            dict(_DistanceTable(small, small.goals[0])), distances(small, small.goals[0])
+            validate(
+                read(small / "input.hd"), json.loads((small / "phans.json").read_text())
+            ),
+            44,
         )
-        grid = CATALOG["aisles-500x500-t48"]
-        self.assertEqual(grid.free_count, 116416)
-        self.assertEqual(len(grid.goals), 48)
-        for x, y in grid.goals:
-            adjacent = ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
-            self.assertTrue(any(grid.is_free(p) and p not in grid.goals for p in adjacent))
-        table = distances(grid, (0, 0))
-        self.assertEqual(len(table), grid.free_count)
-        self.assertEqual(table[499, 499], 998)
-        self.assertNotIn((-1, 0), table)
-        self.assertNotIn((10, 6), table)
 
-    def test_extended_targets_are_nested_and_accessible(self):
-        from lab.maps import CATALOG
+    def test_stop_reasons(self):
+        for grid, options, code, reason in [
+            ("...", ["--ticks", "1"], 2, "tick_limit"),
+            (".@.", [], 2, "disconnected"),
+            ("...", [], 0, "solved"),
+        ]:
+            self.path.write_text(f"3 1\n{grid}\n1 1\n0 0\n2 0\n")
+            proc = run(self.path, *options)
+            self.assertEqual(proc.returncode, code, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout)["status"], reason)
 
-        for layout, sizes in [("400x240", (48, 96)), ("500x500", (48, 96, 192))]:
-            previous = ()
-            for count in sizes:
-                grid = CATALOG[f"aisles-{layout}-t{count}"]
-                self.assertEqual(grid.goals[: len(previous)], previous)
-                self.assertEqual(len(set(grid.goals)), count)
-                for x, y in grid.goals:
-                    adjacent = ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
-                    self.assertTrue(any(grid.is_free(p) and p not in grid.goals for p in adjacent))
-                previous = grid.goals
+    def test_already_home(self):
+        self.path.write_text("2 1\n..\n1 1\n0 0\n0 0\n")
+        self.assertEqual(
+            validate(read(self.path), json.loads(run(self.path).stdout)), 0
+        )
 
-    def test_validation_does_not_trust_mutable_coordinates(self):
-        case = generate("toyota-env1", 75, 101)
+    def test_reject_bad_inputs(self):
+        for body in [
+            ".x.\n1 1\n0 0\n2 0",
+            "...\n2 1\n0 0\n0 0\n1 0",
+            "...\n1 1\n-1 0\n2 0",
+            "...\n1 1\n0 0\n3 0",
+            "...\n1 1\n0 0\n2 0\nextra",
+        ]:
+            self.path.write_text("3 1\n" + body + "\n")
+            self.assertEqual(run(self.path).returncode, 1)
+            with self.assertRaises(ValueError):
+                read(self.path)
 
-        def mutated_frames():
-            frame = list(map(list, case.starts))
-            yield frame
-            frame[0][0] = True
-            yield frame
+    def test_validator_rejects_following_swaps_and_duplicates(self):
+        data = (["...."], [(0, 0), (1, 0)], [(1, 0)])
+        for move in [
+            [[1, 2, 0], [0, 1, 0]],
+            [[1, 0, 0], [0, 1, 0]],
+            [[0, 2, 0]],
+            [[1, 2, 0], [1, 3, 0]],
+        ]:
+            with self.assertRaises(ValueError):
+                validate(data, dict(moves=[move], status="solved", makespan=1))
+        with self.assertRaisesRegex(ValueError, "collision"):
+            validate(
+                (["..."], [(0, 0), (2, 0)], [(1, 0)]),
+                dict(moves=[[[0, 1, 0], [1, 1, 0]]], status="solved", makespan=1),
+            )
 
-        self.assertEqual(check_trace(case, mutated_frames()).status, "invalid")
+    def test_complete_control(self):
+        rows = csv_rows("attempts.csv")
+        cases = index()
+        self.assertEqual(len(cases), 1280)
+        self.assertEqual(len(rows), 5640)
+        self.assertEqual(len({(r["case"], r["solver"]) for r in rows}), len(rows))
+        for r in rows:
+            self.assertEqual(r["lb"], cases[r["case"]]["combined"])
+            if r["status"] == "solved":
+                self.assertGreaterEqual(int(r["makespan"]), int(r["lb"]))
+        self.assertEqual(
+            sum(
+                r["status"] == "solved"
+                and r["solver"] in ("transit_1200", "transit_2000")
+                for r in rows
+            ),
+            1188,
+        )
+        self.assertFalse(
+            any(
+                r["solver"].startswith("phans")
+                and r["profile"] not in ["paper", "level48"]
+                for r in rows
+            )
+        )
+
+
+class BoundTests(unittest.TestCase):
+    def test_wait_for_first_move(self):
+        from bound import bounds
+
+        self.assertEqual(
+            bounds((["....."], [(0, 0), (1, 0), (2, 0), (3, 0)], [(4, 0)])), (4, 7)
+        )
+        self.assertEqual(bounds(read(ROOT / "examples/warehouse/input.hd")), (66, 68))

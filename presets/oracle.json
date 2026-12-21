@@ -1,5 +1,0 @@
-{
-  "instances":["tiny-instance.json"],
-  "solvers":["phans","cpp","oracle"],
-  "timeout":5,"workers":1
-}

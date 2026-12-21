@@ -1,11 +1,7 @@
-.vscode/
-*.mp4
-__pycache__/
-benchmark-results/
-research/*/results/
-
+/build/
 .venv/
-build/
-*.so
-*.pyd
-/datasets/control-v2.zip
+__pycache__/
+*.pyc
+.DS_Store
+/experiments/local/
+.ruff_cache/

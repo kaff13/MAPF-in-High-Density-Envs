@@ -1,0 +1,201 @@
+{
+  "paper": {
+    "attempts": 1920,
+    "counts": {
+      "solved": 1912,
+      "timeout": 8
+    },
+    "plans": 1912,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "fd99572a332743308e2ebb568868860874feb82072055152a6e48e9c404beb79",
+    "results_sha256": "f180c56b80f41a7dc4741b71d3fd8f49c4d782db396b35f0fca7cddfe8df21cd",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T00:21:45.949724+00:00",
+      "finished_at": "2026-12-21T00:50:39.846516+00:00"
+    }
+  },
+  "level48": {
+    "attempts": 600,
+    "counts": {
+      "timeout": 120,
+      "solved": 480
+    },
+    "plans": 480,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "20700691e0685383be6538c36f67c34387b194cf50c95be4f8ebe6bfd5f1d40f",
+    "results_sha256": "15158ceb9434c908963c462bc470537acf6c93d6adf9c952e7d3339735e88462",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T00:50:40.757650+00:00",
+      "finished_at": "2026-12-21T01:24:07.488640+00:00"
+    }
+  },
+  "level72": {
+    "attempts": 480,
+    "counts": {
+      "solved": 480
+    },
+    "plans": 480,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "b1e7d734cd090f5858973281402fd26f5c7ea4f8c991ff4d7de9a2cbbc1c59bc",
+    "results_sha256": "2158f01b737baa8a969948bfc37b38ed83cc6846372f9973b5a73637f2be98b0",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T01:28:08.070983+00:00",
+      "finished_at": "2026-12-21T01:35:01.070864+00:00"
+    }
+  },
+  "level96": {
+    "attempts": 480,
+    "counts": {
+      "solved": 472,
+      "timeout": 8
+    },
+    "plans": 472,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "d2c49d83692a47deeccc4b964a91acd9df52dfa80cb338301d201565867e5c4d",
+    "results_sha256": "b75a567d31f835ca9df4ea716a349c4b055fbabf137cb8bce3c809fb0da2afa7",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T01:35:02.475865+00:00",
+      "finished_at": "2026-12-21T01:52:18.936320+00:00"
+    }
+  },
+  "level144": {
+    "attempts": 480,
+    "counts": {
+      "solved": 411,
+      "timeout": 69
+    },
+    "plans": 411,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "7a5c72b7f2e91b4856891ede777cf799f62bf07701c8a49343f801e4fe3340fc",
+    "results_sha256": "44da101438c00a1d26f36a61490f3713b4da32d5ee4177b82022a945a232286b",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T01:52:22.100698+00:00",
+      "finished_at": "2026-12-21T02:31:52.395033+00:00"
+    }
+  },
+  "level192": {
+    "attempts": 360,
+    "counts": {
+      "solved": 256,
+      "timeout": 104
+    },
+    "plans": 256,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "a1f5f69298be92b01b2879cafc91db7c042ac5038cd7abc28175c0f602817056",
+    "results_sha256": "da15a29bce78e8aab0a5b868fa04779333acf56bba9ac992d93c8f1aadd1bfcf",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T02:31:57.958899+00:00",
+      "finished_at": "2026-12-21T03:15:21.681760+00:00"
+    }
+  },
+  "level288": {
+    "attempts": 360,
+    "counts": {
+      "timeout": 120,
+      "solved": 240
+    },
+    "plans": 240,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "34fcbf6af7132276f05ee94ba292a1e2f01f76e04a516f1e2bf39e9a38d924ad",
+    "results_sha256": "f8f8be247cb63c112009d17f524611f8281c38d4d563978bd8ec9ac97784ff6f",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T03:15:35.385833+00:00",
+      "finished_at": "2026-12-21T04:17:04.744902+00:00"
+    }
+  },
+  "level384": {
+    "attempts": 480,
+    "counts": {
+      "timeout": 116,
+      "solved": 288,
+      "unsolved": 76
+    },
+    "plans": 364,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "676f359b91f7191d5aa354560ecf129edac242ef4e3843f83058a63a17d975da",
+    "results_sha256": "150829ad5452c3429fbba5d1183141d611a2bb620151769fd3c3bbe652ad29c1",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T04:17:32.633178+00:00",
+      "finished_at": "2026-12-21T06:02:16.376343+00:00"
+    }
+  },
+  "level512": {
+    "attempts": 480,
+    "counts": {
+      "timeout": 323,
+      "solved": 70,
+      "unsolved": 87
+    },
+    "plans": 157,
+    "source_digest": "f7fef552c6f30dd04e23da7fce5c102a1854a68d6b2346215573a0300a2c847b",
+    "config": "643cbfed15f8dcb5ececba9f81e72c5c32b6f92f60d33c39f1e1b8ea0e1dad4e",
+    "results_sha256": "198858a76ea0b52691fa045fac959d204f930d4d9663e5dcc00059730c127b80",
+    "environment": {
+      "cpu": "arm64",
+      "platform": "macOS-26.6-arm64-arm-64bit",
+      "python": "3.12.16 (main, Dec  8 2026, 22:22:07) [Clang 23.1.3 ]",
+      "dependencies": {
+        "numpy": "2.3.5",
+        "matplotlib": "3.9.4"
+      },
+      "started_at": "2026-12-21T06:03:16.254219+00:00",
+      "finished_at": "2026-12-21T10:50:52.195609+00:00"
+    }
+  }
+}

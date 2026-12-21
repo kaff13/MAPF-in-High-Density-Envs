@@ -1,0 +1,46 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transit · просмотр плана</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1450px;padding:4vw;background:#f2f6f8;color:#102840;font:17px system-ui}header,section,footer{display:flex;gap:16px;align-items:center;justify-content:space-between}small{color:#007f72;font-weight:700;letter-spacing:.13em}h1{font-size:clamp(24px,4vw,48px);margin:12px 0 24px}article{padding:18px;border-radius:16px;background:white;min-width:0;flex:1}canvas{width:100%;display:block;max-height:58vh;object-fit:contain}h3{margin:0 0 16px;display:flex;justify-content:space-between}b{color:#007f72}button,select{cursor:pointer;background:white;font:inherit;border:1px solid #d5e0e4;color:#102840;border-radius:9px;padding:10px 15px}#play{background:#007f72;color:white;min-width:112px}footer{margin-top:24px;flex-wrap:wrap}input{flex:1;accent-color:#007f72}p{color:#455f76;font-size:15px}span{color:#225bde}@media(max-width:720px){section{display:block}article{margin-bottom:14px}input{min-width:100%;order:-1}footer{gap:4px}button,select{padding:8px}}
+</style>
+<header><small>MAPF-HD  /  TRANSIT</small><b id="stats"></b></header>
+<h1 id="title"></h1><section id="boards"></section>
+<footer><button id="play">Пуск</button><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Вперёд">→</button><input id="tick" type="range" min="0" value="0" aria-label="Такт"><label>Скорость <select id="rate"><option>1</option><option selected>4</option><option>10</option><option>25</option></select> такт/с</label></footer>
+<p><span>● Целевые агенты</span>　 <b>□ Цели</b>　 ● Блокеры　 ■ Препятствия</p>
+<script>
+const [rows,starts,goals,plans]=__PAYLOAD__;
+const $=id=>document.getElementById(id),w=rows[0].length,h=rows.length,z=Math.min(100,1600/Math.max(w,h)),n=goals.length;
+const slider=$('tick'),max=Math.max(...plans.map(p=>p.makespan));
+slider.max=max;$('title').textContent=plans.length===2?'Один старт, два плана':'Движение агентов';
+$('stats').textContent=w+'×'+h+'   /   '+starts.length+' агентов';
+const boards=plans.map((p,i)=>{
+ const el=document.createElement('article');
+ el.innerHTML='<h3>'+(i===plans.length-1?'Transit':'PHANS')+'<b></b></h3><canvas></canvas>';
+ $('boards').append(el);
+ const c=el.querySelector('canvas');c.width=w*z;c.height=h*z;
+ return {p,ctx:c.getContext('2d'),status:el.querySelector('b'),at:0,pos:starts.slice()};
+});
+let t=0,running=false,then;
+function render(){
+ slider.value=Math.floor(t);
+ for(const b of boards){
+  const {p,ctx}=b,step=Math.min(p.makespan,Math.floor(t));
+  if(step<b.at){b.at=0;b.pos=starts.slice()}
+  while(b.at<step){for(const [i,x,y] of p.moves[b.at++])b.pos[i]=[x,y]}
+  const pos=b.pos.slice();
+  for(const [i,x,y] of (p.moves[step]||[])){const [a,c]=pos[i];pos[i]=[a+(x-a)*(t-step),c+(y-c)*(t-step)]}
+  b.status.textContent=step+' / '+p.makespan;
+  ctx.clearRect(0,0,w*z,h*z);ctx.strokeStyle='#e2ebef';ctx.lineWidth=1;
+  rows.forEach((row,y)=>[...row].forEach((a,x)=>{if(a==='@'){ctx.fillStyle='#102840';ctx.fillRect(x*z,y*z,z,z)}else if(z>12)ctx.strokeRect(x*z,y*z,z,z)}));
+  pos.forEach(([x,y],i)=>{ctx.beginPath();ctx.fillStyle=i<n?'#225bde':'#93a8b8';ctx.arc((x+.5)*z,(y+.5)*z,z*(i<n ? .38 : .30),0,2*Math.PI);ctx.fill()});
+  ctx.strokeStyle='#00846f';ctx.lineWidth=Math.max(2,z*.055);goals.forEach(([x,y])=>ctx.strokeRect((x+.055)*z,(y+.055)*z,z*.89,z*.89));
+  if(z>28){ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+(z*.29)+'px system-ui';
+   for(const [lst,color] of [[goals,'#004936'],[pos.slice(0,n),'white']]){ctx.fillStyle=color;lst.forEach(([x,y],i)=>ctx.fillText(i+1,(x+.5)*z,(y+.5)*z))}}
+ }
+}
+function stop(){running=false;$('play').textContent='Пуск'}
+function frame(now){if(!running)return;t=Math.min(max,t+(now-then)*Number($('rate').value)/1000);then=now;render();if(t>=max)stop();else requestAnimationFrame(frame)}
+$('play').onclick=()=>{if(running)return stop();if(t>=max)t=0;then=performance.now();running=true;$('play').textContent='Пауза';requestAnimationFrame(frame)};
+function seek(x){stop();t=Math.min(max,Math.max(0,x));render()}
+slider.oninput=()=>seek(+slider.value);$('next').onclick=()=>seek(Math.floor(t)+1);$('prev').onclick=()=>seek(Math.ceil(t)-1);render();
+</script></html>
