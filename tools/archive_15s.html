@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAPF-HD · Архив экспериментов</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142d37;background:#f2f5f6;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:36px 22px 60px}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.04em;margin:8px 0}
+h2{font-size:19px;margin:0}p{color:#516671;margin:6px 0 16px}.eyebrow{color:#006e62;font-size:12px;letter-spacing:.11em;font-weight:700}
+section{background:white;border:1px solid #dfe7ea;border-radius:14px;padding:22px;margin-top:18px}
+.filters{display:flex;flex-wrap:wrap;gap:14px;margin:20px 0}label{flex:1;min-width:145px;font-weight:600;font-size:13px}
+select{font:inherit;display:block;width:100%;margin-top:5px;border:1px solid #b4c6cc;background:white;color:inherit;padding:9px;border-radius:7px}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{text-align:right;border-bottom:1px solid #e7ecee;padding:10px 12px}th{font-size:12px;color:#516671;font-weight:600}
+td:first-child,th:first-child{text-align:left;padding-left:4px}td:first-child{font-weight:600}
+tr:last-child td{border:0}.base{background:#edf4fc}.good{color:#007667}.bad{color:#ac441e}
+.bar{display:inline-block;width:90px;height:7px;background:#e6edef;border-radius:4px;overflow:hidden;margin-right:10px}
+.bar i{display:block;height:100%;background:#148577}.base .bar i{background:#3978b9}
+small{display:block;color:#546a75;margin-top:14px}.details{max-height:405px}.details th{position:sticky;top:0;background:white}
+@media(max-width:620px){main{padding:22px 10px}section{padding:14px}td,th{padding:8px;font-size:13px}}
+</style>
+<main>
+<div class="eyebrow">MAPF-HD &nbsp; / &nbsp; 24 НОЯБРЯ 2026 &nbsp; / &nbsp; 15 С НА ПОПЫТКУ</div>
+<h1>Сравнение решателей</h1>
+<p>Архив одной кампании · 6 карт · 4 плотности · seed 100–109. Все неудачные попытки завершились по тайм-ауту.</p>
+<div class="filters">
+<label>Карта<select id="map"><option value="">Все карты</option></select></label>
+<label>Плотность<select id="density"><option value="">Все плотности</option></select></label>
+<label>База сравнения<select id="base"></select></label>
+</div>
+<section>
+<h2 id="summary"></h2>
+<p>Для каждой строки сравнение ведётся с выбранной базой. Ускорение выше 1× и сокращение числа тактов выше 0% означают улучшение.</p>
+<div class="scroll"><table>
+<thead><tr><th>Решатель</th><th>Решено</th><th>Оба решили</th><th>Новые</th><th>Потеряны</th><th>Ускорение</th><th>Сокращение тактов</th><th>Короче / равно / длиннее</th></tr></thead>
+<tbody id="stats"></tbody></table></div>
+<small>Медианы парных отношений времени и относительного сокращения makespan учитывают только общие решения каждой пары. Прочерк означает отсутствие сравнения.</small>
+</section>
+<section>
+<h2>Разбор сценариев</h2>
+<div class="filters">
+<label>Кандидат<select id="candidate"></select></label>
+<label>Исход<select id="outcome"><option value="">Все исходы</option><option>Только кандидат</option><option>Только база</option><option>Короче</option><option>Столько же</option><option>Длиннее</option><option>Два тайм-аута</option></select></label>
+</div>
+<div class="scroll details"><table>
+<thead><tr><th id="count"></th><th>База, с</th><th>Кандидат, с</th><th>База, такты</th><th>Кандидат, такты</th><th>Исход</th></tr></thead>
+<tbody id="pairs"></tbody></table></div>
+<small>Снимок экспериментов из шести парных отчётов. Локальные пилоты, BFS и Hungarian исключены из этой выборки.</small>
+</section>
+</main>
+<script>
+const data = /*DATA*/{};
+const el = id => document.getElementById(id);
+const names = ["phans","engineering","window4","h2","h4","detour","potential2"];
+const cases = Object.entries(data).map(([id,row])=>{
+  const [map,density] = id.split(/-d(?=\d{3}-s)|-s(?=\d+$)/);
+  return {id,row,map,density:String(Number(density))};
+});
+for(const key of ["map","density"]){
+  for(const value of new Set(cases.map(c=>c[key])))
+    el(key).add(new Option(value+(key==="density"?"%":""),value));
+}
+for(const key of ["base","candidate"]) for(const name of names) el(key).add(new Option(name,name));
+el("candidate").value="engineering";
+function median(arr) {
+  arr.sort((a,b)=>a-b);
+  return (arr[Math.floor(arr.length/2)]+arr[Math.floor((arr.length-1)/2)])/2;
+}
+function metric(values,target,unit) {
+  if(!values.length) return "—";
+  const v=median(values), cls=v>target?"good":v<target?"bad":"";
+  return '<span class="'+cls+'">'+v.toFixed(2)+unit+'</span>';
+}
+function render(){
+  const base=el("base").value;
+  for(const option of el("candidate").options) option.disabled=option.value===base;
+  if(el("candidate").value===base) el("candidate").value=names.find(n=>n!==base);
+  const filtered=cases.filter(c=>["map","density"].every(k=>!el(k).value || c[k]===el(k).value));
+  const union=filtered.filter(c=>names.some(n=>c.row[n])).length;
+  el("summary").textContent="Хотя бы один решатель справился с "+union+" из "+filtered.length+" задач";
+  el("stats").innerHTML=names.map(name=>{
+    let solved=0, gained=0, lost=0, shorter=0, longer=0, both=0;
+    const speed=[], reduction=[];
+    for(const {row} of filtered){
+      const a=row[base], b=row[name];
+      if(b) solved++;
+      if(b&&!a) gained++;
+      if(a&&!b) lost++;
+      if(!a||!b) continue;
+      both++;
+      if(b[0]) speed.push(a[0]/b[0]);
+      if(a[1]) reduction.push(100*(a[1]-b[1])/a[1]);
+      if(a[1]>b[1]) shorter++;
+      if(a[1]<b[1]) longer++;
+    }
+    const bar='<span class="bar"><i style="width:'+100*solved/filtered.length+'%"></i></span>';
+    const cells=name===base?Array(6).fill("—"):[both,gained,lost,metric(speed,1,"×"),
+      metric(reduction,0,"%"),[shorter,both-shorter-longer,longer].join(" / ")];
+    return '<tr class="'+(name===base?"base":"")+'"><td>'+name+'</td><td>'+bar+solved+'/'+filtered.length+
+      '</td><td>'+cells.join('</td><td>')+'</td></tr>';
+  }).join("");
+  const pairs=[];
+  for(const {id,row} of filtered){
+    const a=row[base],b=row[el("candidate").value];
+    const label=a&&b?(a[1]>b[1]?"Короче":a[1]<b[1]?"Длиннее":"Столько же"):
+      a?"Только база":b?"Только кандидат":"Два тайм-аута";
+    if(el("outcome").value && el("outcome").value!==label) continue;
+    pairs.push([id,a?a[0].toFixed(4):"≥15",b?b[0].toFixed(4):"≥15",a?a[1]:"—",b?b[1]:"—",label]);
+  }
+  el("count").textContent="Сценарии · "+pairs.length;
+  el("pairs").innerHTML=pairs.map(p=>"<tr><td>"+p.join("</td><td>")+"</td></tr>").join("") ||
+    '<tr><td colspan="6">Нет сценариев с таким исходом</td></tr>';
+}
+document.querySelectorAll("select").forEach(s=>s.addEventListener("change",render));
+render();
+</script>
+</html>

@@ -1,0 +1,8 @@
+{
+  "maps": ["aisles-400x240-t48"],
+  "densities": [90],
+  "seeds": [1201, 1202],
+  "solvers": ["phans", "ahead_access_600", "transit_600"],
+  "timeout": 15,
+  "workers": 1
+}

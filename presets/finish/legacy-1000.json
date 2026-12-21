@@ -1,0 +1,31 @@
+{
+  "maps": [
+    "aisles-200x120-t48"
+  ],
+  "densities": [
+    90,
+    95
+  ],
+  "seeds": [
+    4103
+  ],
+  "solvers": [
+    "access_duo_1000",
+    "ahead_access_1000",
+    "br_heuristic_1000",
+    "br_lacam_1000",
+    "br_pibt_1000",
+    "cpp_1000",
+    "transit_1000",
+    "transit_adaptive_1000",
+    "transit_ahead_1000",
+    "transit_auto_1000",
+    "transit_duo_1000",
+    "transit_feedback_1000",
+    "transit_portfolio_1000",
+    "transit_weight2_1000"
+  ],
+  "comparison_baseline": "ahead_access_1000",
+  "workers": 4,
+  "timeout": 15
+}

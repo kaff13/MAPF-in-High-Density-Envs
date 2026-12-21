@@ -1,0 +1,30 @@
+{
+  "maps": [
+    "pillars-140x84-t48",
+    "aisles-200x120-t12"
+  ],
+  "densities": [
+    90,
+    95
+  ],
+  "seeds": [
+    2400,
+    2401,
+    2403
+  ],
+  "solvers": [
+    "phans",
+    "cpp",
+    "wave_visits",
+    "protect",
+    "unseal",
+    "access",
+    "ahead",
+    "ahead_protect",
+    "ahead_unseal",
+    "ahead_access",
+    "access_duo"
+  ],
+  "timeout": 15,
+  "workers": 1
+}

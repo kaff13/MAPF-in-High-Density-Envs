@@ -1,0 +1,45 @@
+{
+  "maps": [
+    "aisles-400x240-t96"
+  ],
+  "densities": [
+    75,
+    95
+  ],
+  "seeds": [
+    2100
+  ],
+  "solvers": [
+    "transit_1200",
+    "tr_c2_1200",
+    "tr_c4_1200",
+    "tr_ac_1200",
+    "tr_det_1200",
+    "tr_det_c2_1200",
+    "tr_det_c4_1200",
+    "tr_det_ac_1200",
+    "tr_pot_1200",
+    "tr_pot_c2_1200",
+    "tr_pot_c4_1200",
+    "tr_pot_ac_1200",
+    "tr_pot_det_1200",
+    "tr_pot_det_c2_1200",
+    "tr_pot_det_c4_1200",
+    "tr_pot_det_ac_1200",
+    "tr_fixed_weight_1200",
+    "tr_duo_weight_1200",
+    "tr_portfolio_weight_1200",
+    "tr_portfolio_access_1200",
+    "tr_uniform_1200",
+    "tr_portfolio_all_1200",
+    "tr_weight_det_ac_1200",
+    "transit_weight2_1200",
+    "transit_portfolio_1200",
+    "ahead_access_1200",
+    "access_duo_1200"
+  ],
+  "comparison_baseline": "transit_1200",
+  "workers": 3,
+  "timeout": 15,
+  "strict_ticks": 600
+}

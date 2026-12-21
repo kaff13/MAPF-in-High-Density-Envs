@@ -1,0 +1,6 @@
+{
+  "maps": ["aisles-200x120-t12","aisles-200x120-t48"],
+  "densities": [90,95], "seeds": [1000,1001,1002],
+  "solvers": ["phans","cpp","wave_visits","cpp_long","wave_visits_long"],
+  "timeout": 60, "workers": 1
+}

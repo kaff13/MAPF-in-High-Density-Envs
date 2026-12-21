@@ -1,0 +1,28 @@
+{
+  "maps": [
+    "pillars-140x84-t48",
+    "aisles-200x120-t48",
+    "throat-80x48-t48"
+  ],
+  "densities": [
+    75,
+    90,
+    95
+  ],
+  "seeds": [
+    5500,
+    5501,
+    5502,
+    5503,
+    5504
+  ],
+  "solvers": [
+    "transit_1200",
+    "transit_portfolio_1200",
+    "tr_portfolio_access_1200"
+  ],
+  "timeout": 15,
+  "workers": 1,
+  "comparison_baseline": "transit_1200",
+  "strict_ticks": 300
+}

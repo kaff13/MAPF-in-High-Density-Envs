@@ -1,0 +1,26 @@
+{
+  "maps": ["toyota-env4", "aisles-100x60"],
+  "densities": [75, 90],
+  "seeds": [2600, 2601, 2602],
+  "solvers": [
+    "phans",
+    "engineering",
+    "cpp_exact",
+    "cpp",
+    "shortcut",
+    "window4",
+    "window8",
+    "window12",
+    "window16",
+    "adaptive",
+    "detour",
+    "detour12",
+    "h2",
+    "h4",
+    "potential2",
+    "quick12",
+    "quick_hybrid"
+  ],
+  "timeout": 15,
+  "workers": 1
+}

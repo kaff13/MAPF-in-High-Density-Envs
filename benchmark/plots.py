@@ -7,7 +7,7 @@ from math import isfinite
 from pathlib import Path
 from statistics import median, quantiles
 
-from .reports import by_solver, group_key, solver_pairs
+from .reports import by_solver, group_key, solver_label, solver_pairs
 
 PLOT_NAMES = (
     "success", "runtime", "makespan", "budget", "paired", "runtime_box",
@@ -170,7 +170,7 @@ def paired_plot(axis, rows, baseline, solver_labels=None):
     low, high = axis.get_xlim()
     ticks = [float(value) for value in axis.get_xticks() if low <= value <= high]
     axis.set_xticks(ticks, labels=[f"{value:.6g}" for value in ticks])
-    axis.set_xlabel("Ускорение относительно PHANS (×)")
+    axis.set_xlabel(f"Ускорение относительно {solver_label(baseline, solver_labels)} (×)")
     axis.set_ylabel("Изменение длины плана (такты)")
     if not has_points:
         _empty(axis, "Нет общих решений с положительным временем")

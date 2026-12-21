@@ -1,0 +1,48 @@
+{
+  "maps": [
+    "toyota-env4",
+    "throat-80x48-t12"
+  ],
+  "densities": [
+    90,
+    95
+  ],
+  "seeds": [
+    4104
+  ],
+  "solvers": [
+    "phans",
+    "cpp",
+    "window12",
+    "detour",
+    "detour12",
+    "h2",
+    "h4",
+    "reuse",
+    "hybrid",
+    "shortcut",
+    "quick12",
+    "quick_reuse",
+    "quick_detour",
+    "quick_hybrid",
+    "compact",
+    "trim",
+    "polish",
+    "adaptive",
+    "potential2",
+    "repair",
+    "rescue",
+    "wave_visits",
+    "spread",
+    "ahead_access",
+    "spread_ahead",
+    "wave_auto",
+    "wave_token",
+    "wave_auto_duo",
+    "wave_token_duo",
+    "transit"
+  ],
+  "comparison_baseline": "phans",
+  "workers": 2,
+  "timeout": 15
+}

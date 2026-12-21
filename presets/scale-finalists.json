@@ -1,0 +1,6 @@
+{
+  "maps": ["pillars-140x84-t12","pillars-140x84-t48","aisles-200x120-t12","aisles-200x120-t48","throat-80x48-t12","throat-80x48-t48"],
+  "densities": [75,90,95], "seeds": [1000,1001,1002],
+  "solvers": ["phans","cpp","wave_visits","wave_visits_duo"],
+  "timeout": 60, "workers": 1
+}

@@ -1,97 +1,138 @@
-# MAPF-HD: Multi-Agent Path Finding in High-Density Environments
+# MAPF-HD · Планирование в плотных средах
 
-This repository provides the official implementation of MAPF-HD, a framework for multi-agent path finding in high-density grid environments.
+[Проверка гипотез 19 декабря](docs/finish.md) · [Итоги пилотов C++](docs/wave-pilots.md) · [План исследований](PLAN.md) · [Реестр стратегий](docs/strategies.md) · [Архив и пилоты Python](docs/initial-plan.md) · [Исходный PHANS](docs/upstream.md)
 
+[Контрольный набор v2](datasets/control-v2/README.md) · [Интерактивная карта](datasets/control-v2/index.html) · [Манифест](presets/control-v2/manifest.json)
 
-<div align="center">
-<img src="animations/35x21_90obs_620ags_12tgts_143steps.gif" width="800">
-</div>
+**Цель** — за один и тот же бюджет времени решать больше крупных плотных сценариев и сохранять короткие планы. Сравниваем с оригинальным PHANS, а эффект каждой эвристики дополнительно измеряем относительно базового C++.
 
-## Background
-Multi-agent path finding (MAPF) involves planning efficient paths for multiple agents to move simultaneously while avoiding collisions.
-In typical warehouse environments, agents are often sparsely distributed along aisles.
-However, increasing the agent density can improve space efficiency.
-When the agent density is high, we must optimize the paths not only for goal-assigned agents but also for those obstructing them. 
-This study proposes a novel MAPF framework for high-density environments (MAPF-HD). 
-Several studies have explored MAPF in similar settings using integer linear programming (ILP). 
-However, ILP-based methods require substantial computation time to optimize all agent paths simultaneously. 
-Even in small grid-based environments with fewer than $100$ cells, these computations can incur tens to hundreds of seconds. 
-These high computational costs render these methods impractical for large-scale applications such as automated warehouses and valet parking. 
-To address these limitations, we introduce the phased null-agent swapping (PHANS) method. 
-PHANS employs a heuristic approach to incrementally swap positions between agents and empty vertices. 
-This method solves the MAPF-HD problem within seconds to tens of seconds, even in large environments containing more than $700$ cells. 
-The proposed method can potentially improve efficiency in various real-world applications such as warehouse logistics, traffic management, or crowd control.
+У части агентов есть индивидуальные цели. Остальные могут двигаться, освобождая путь. За такт агент остаётся на месте или шагает в соседнюю по стороне клетку, свободную в начале такта. Вход вслед за другим агентом запрещён. Makespan — первый такт, когда все целевые агенты одновременно достигли своих целей. Начальный кадр имеет номер 0.
 
+[Склады с 48 целями](docs/transit.md) · [Измерения](docs/results/transit.csv) · [Отложенные входы](docs/results/transit-check.csv)
 
-## Preparation
+При плотности 90% стратегия `transit` решила четыре проверенных задачи на 200×120 за 279–297 тактов. На складе 400×240 с 42 048 агентами тот же алгоритм с горизонтом 600 решил четыре задачи за 512–584 такта. На каждой карте два входа использованы для разработки и ещё два для проверки без подстройки.
 
-1. Clone this repository
+[Доступ к целям](docs/access.md) · [44 попытки](docs/results/access.csv) · [Сочетания эвристик](docs/results/access-joint.csv)
 
-2. Run
-```
-conda env create -f environment.yml
-conda activate phans
-```
-- MP4 output requires ffmpeg to be available in the environment or on your system PATH.
-- GIF output requires pillow.
+На двух новых входах 140×84 с 10 249 агентами и 48 целями раннее освобождение цели (`protect`) и локальный манёвр (`unseal`) независимо уложились в 300 тактов. Вариант `access_duo` выбирает более короткий из двух завершённых планов. Вариант `wave_visits` остаётся контролем для оценки изменений. [Предыдущие измерения](docs/results/attempts.csv) · [Парные сравнения](docs/results/paired.csv).
 
+## Общий бенчмарк · general-v2
 
-## Minimal Usage
-```
-from solver.phans_null_agent_swapping import PHANS
+[Методы Amazon Robotics и пилоты](docs/brap.md) · [Интерактивный состав](docs/general-v2.html) · [Манифест](presets/general-v2/manifest.json) · [Реестр настроек](docs/results/general-v2-solvers.csv) · [Фиксация PHANS](benchmark/phans.lock.json)
 
-size_x = 14
-size_y = 7
+Команда `make benchmark-check` проверяет состав, PHANS, хеши входов, нижние границы и параметры без запуска решателей. Команда `make benchmark` запускает 9 448 попыток на 578 входах при 15 с на решатель и сохраняет их в `benchmark-results/general-v2-*/`. При неизменной сборке повторный запуск продолжает серию. Дашборд запускается командой `make dashboard`.
 
-# Static obstacles: list of (x, y)
-static_obss = [(2, 3), (11, 3)] 
+В четырёх основных профилях и на встречном движении участвуют три независимые реализации по статье Fu et al. — `br_heuristic`, `br_pibt` и `br_lacam`. Для короткой проверки после сборки подходит `.venv/bin/python -m lab run presets/brap-pilot.json`. [Первая версия протокола](docs/general-benchmark.md) и её результаты сохранены отдельно.
 
-# Start positions for all agents: list of (x, y)
-ag_start_pos_lst = [(12, 6), (1, 4),(1, 2), (4, 5), (5, 0), (5, 3), 
-                    (6, 0), (8, 2), (9, 1), (11, 6), (12, 0), (13, 3)]
+На [пробных входах 500×500](docs/results/xxl-smoke.csv) с плотностью 90% и seed 2900 Transit Portfolio получил 728 тактов с 12 целями и 938 с 48 целями. Этот seed не входит в общий зачёт.
 
-# Goal positions for target agents
-# In this example, the first agent moves to (0, 0), the second to (13, 0).
-task_lst = [(0, 0), (13, 0)]     
+## Быстрый старт
 
-# Plan & execute
-problem = PHANS(size_x, size_y, static_obstacles=static_obss)
-all_path_lst = problem.run_loop(ag_start_pos_lst, task_lst)
-print(f"makespan: {len(all_path_lst)}")
+Для macOS и Linux нужны Git с полной историей репозитория, Make, компилятор C++20 и Python 3.11 или 3.12 с заголовочными файлами. Проверено на macOS arm64 с Python 3.12. Из корня репозитория выполните
 
-# Save animation (MP4 requires ffmpeg; use .gif to save a GIF via Pillow)
-problem.plot_animation('animation.mp4', all_path_lst, small_env=True)
-```
+~~~sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+make -j 3
+make test
+make smoke
+make dashboard
+~~~
 
+Откройте [локальный дашборд](http://127.0.0.1:8765/). Он обновляется каждые пять секунд. Для нового запуска оставьте сервер в одном терминале, а команду запуска выполните в другом. Сервер читает только локальные результаты. Остановить его можно через Ctrl+C. Если дашборд уже работает, повторный `make dashboard` выведет его адрес и завершится. Если порт занят другой программой, `.venv/bin/python -m lab serve --port 0` выберет свободный порт и напечатает ссылку.
 
-## Example
+Для автономного просмотра выполните `python -m lab snapshot` и откройте `benchmark-results/dashboard.html`. В снимке работают фильтры, таблицы, диаграммы и CSV. Для парного плеера нужны локальный сервер и сохранённые планы.
 
-We provide the exact environments used in the paper's experiments.
-The animation shown above corresponds to `run_env4.py`.
-```
-python run_env1.py
-python run_env2.py
-python run_env3.py
-python run_env4.py
-```
+## Сценарии и серии
 
+~~~sh
+python -m lab maps
+python -m lab solvers
+python -m lab export toyota-env1 90 100 example.json
+python -m lab run presets/smoke.json --out benchmark-results/demo --limit 3
+python -m lab run presets/smoke.json --out benchmark-results/demo
+python -m lab plan presets/scale-finalists.json
+python -m lab inspect presets/scale-finalists.json
+python -m tools.paired benchmark-results/demo --base cpp --verify
+~~~
 
-## Benchmark
+`--limit` ограничивает число новых попыток. Повторный запуск в той же папке проверяет контрольные точки и продолжает серию. После изменения входов, кода или сборки выберите новую папку. Без `--out` она создаётся автоматически в `benchmark-results/`. Дашборд видит непосредственные подпапки этого каталога. Команда `plan` считает объём работы. Команда `inspect` строит входы, проверяет достижимость пар и показывает нижние границы по группам. Обе команды обходятся без запусков решателей. Утилита `tools.paired` проверяет завершённую серию и пишет парную сводку в CSV на стандартный вывод.
 
-See the [MAPF-HD benchmark guide](BENCHMARK.md) for comparing solvers on the six-map suite.
+| Профиль | Состав | Назначение |
+|---|---|---|
+| [smoke](presets/smoke.json) | 2 сценария × 6 решателей | Быстрая проверка всего процесса |
+| [strategies](presets/strategies.json) | 1 сценарий × 28 вариантов | Проверить подключение эвристик, лимит long отличается |
+| [oracle](presets/oracle.json) | 1 задача 3×2 × 3 решателя | Сравнить с точным оптимумом в 2 такта |
+| [crossing](presets/crossing.json) | 8 сценариев × 6 решателей | Встречные потоки в проходах шириной 1 и 3 |
+| [visits-mini](presets/visits-mini.json) | 5 сценариев × 6 решателей | Повторные визиты при плотности 95% |
+| [transit-300](presets/transit-300.json) | 2 сценария × 6 решателей | 200×120 с 48 целями, контроль вклада полос и подвода пустот |
+| [XL](presets/general-v2/xl.json) | 54 сценария × 14 решателей | 400×240, 12, 48 и 96 целей, 75, 90 и 95%, 1 200 тактов, строгий порог 600 |
+| [XXL](presets/general-v2/xxl.json) | 36 сценариев × 14 решателей | 500×500, 12, 48, 96 и 192 цели, 75, 90 и 95%, 2 000 тактов, строгий порог 1 000 |
+| [transit-600](presets/transit-600.json) | 2 сценария × 3 решателя | 400×240 с 48 целями, сравнение C++ при 600 тактах. У PHANS сохраняется 300 |
+| [access-300](presets/access-300.json) | 4 сценария × 6 решателей | 90%, сравнение при 300 тактах с отдельным контролем упреждения |
+| [access-holdout](presets/access-holdout.json) | 2 сценария × 5 решателей | 95%, изолированная проверка двух способов освободить цель |
+| [access-1200](presets/access-1200.json) | 2 сценария × 5 решателей | Стеллажи 200×120, 48 целей. C++ до 1200 тактов, PHANS до 300 |
+| [finalists](presets/finalists.json) | 27 сценариев × 4 решателя | PHANS, cpp и два кандидата wave_visits |
+| [reference80](presets/reference80.json) | 80 сценариев × 4 решателя | Две крупные карты исторической серии |
+| [scale-finalists](presets/scale-finalists.json) | 54 сценария × 4 решателя | Будущая проверка на крупных входах |
+| [horizon](presets/horizon.json) | 12 сценариев × 5 решателей | Раздельные сравнения при 300 и 1200 тактах |
+| [screen](presets/screen.json) | 27 сценариев × 7 решателей | Первичный отбор, 15 с на попытку |
+| [scale](presets/scale.json) | 54 сценария × 6 решателей | Колонны, стеллажи и горловина, 12 и 48 целей, 60 с на попытку |
 
-## Citation
-If this code is useful for your work, please cite our paper:
+Скопируйте профиль и укажите списки `maps`, `densities`, `seeds` или пути к собственным JSON в `instances` относительно профиля. Разрешено совмещать оба способа. Включите `phans` в список `solvers`. В отдельных сериях XL и XXL используйте вместо PHANS опорный решатель `comparison_baseline` со значением `ahead_access_1200` или `ahead_access_2000` соответственно и одинаковый горизонт для всех участников. Порог `strict_ticks` включает дополнительный расчёт строгого покрытия в `quality.csv` и на дашборде. Число одновременных процессов задаёт `workers`, бюджет одного решения в секундах — `timeout`.
 
-```
-@article{makino2025,
-  title={MAPF-HD: Multi-Agent Path Finding in High-Density Environments},
-  author={Makino, H. and Ito, S.},
-  journal={arXiv preprint arXiv:2509.06374},
-  year={2025}
+[Пример входа](presets/tiny-instance.json) содержит размеры, стены, цели и упорядоченные старты. Координаты отсчитываются от нуля, первые K стартов соответствуют K целям в том же порядке. Плотность в каталоге задаётся в процентах проходимых клеток. Фактическая доля занятых клеток записывается отдельно. Для карт Toyota сохранены генератор и идентификаторы старого набора. Новые карты вынесены в [lab/maps.py](lab/maps.py).
+
+## Устройство проекта
+
+| Каталог | Ответственность |
+|---|---|
+| [cpp/include](cpp/include/mapf.hpp) и [cpp/src](cpp/src) | Ядро C++20, поиск A*, резервирование, назначение пустот, исполнение, сжатие, точный поиск и привязки pybind11 |
+| [lab](lab) | Командная строка, генераторы, реестр, запуск, SQLite и дашборд |
+| [benchmark](benchmark) | Изолированные процессы, независимая валидация, контрольные точки, отчёты и плеер |
+| [solver](solver) и [research](research) | Оригинальный Python и исследовательские реализации для сравнения |
+| [tests](tests) и [cpp/tests.cpp](cpp/tests.cpp) | Дифференциальные, интеграционные и нативные тесты |
+
+`make core` собирает статическую библиотеку `build/libmapf_hd.a` без привязок к Python. Клетка кодируется числом `x * height + y`. Проверки ядра запускаются через `make check-core` и `make sanitize` с AddressSanitizer и UndefinedBehaviorSanitizer.
+
+~~~cpp
+#include "mapf.hpp"
+
+int main() {
+    hd::Grid grid(3, 2, {});
+    hd::Options options;
+    options.window = 12;
+    const auto result = hd::solve(grid, {0, 2, 4}, {2}, options);
+    return result.stats.stop == "solved" ? 0 : 1;
 }
-```
+~~~
 
+В Python одна задача передаётся ядру за один вызов. Для прямого запуска без тайм-аута и отчётов используйте
 
-## License
-This repository is licensed under `LICENSE.md`.
+~~~python
+from benchmark.validation import check_trace
+from lab.maps import generate, lower_bound
+from lab.solvers import plan
+
+case = generate("toyota-env1", 90, 100)
+frames, stats = plan(case, spatial=True, window=12)
+check = check_trace(case, frames)
+print(check.status, check.makespan, lower_bound(case), stats["expanded"])
+~~~
+
+Чтобы проверить комбинацию уже имеющихся параметров, добавьте запись в [STRATEGIES](lab/solvers.py) и её имя в профиль. Для новой политики расширьте `hd::Options`, алгоритм в `cpp/src`, [привязки](cpp/src/bindings.cpp) и тесты. Пересоберите модуль через `make`.
+
+## Правила сравнения
+
+- **phans** извлекается через Git из `a82ed819d37932ff845e170805f41e24c82e550b`. Параметры оригинала заданы в [runner.py](benchmark/runner.py). Максимум 300 тактов, целевой A* без лимита итераций. Для архивов с других веток нужны их Git-объекты.
+- **engineering** служит проверкой переноса. **cpp_exact** воспроизводит порядок пустых клеток CPython через обратный вызов. **cpp** разрешает равенство цен в порядке x, затем y. Этот выбор может изменить траекторию. В C++ есть обнаружение циклов приоритетов и защитные лимиты поиска в 2 000 000 раскрытий для цели и 10 000 для пустоты. Варианты **long**, **cpp_long** и **wave_visits_long** допускают 1200 тактов.
+- Запуск идёт в отдельном процессе. Время решения включает подготовку внутри решателя и преобразование результата в кадры. Загрузка модуля, независимая проверка и сохранение измеряются вне бюджета. Пик памяти относится ко всему процессу попытки. Ограничение времени задаёт родительский процесс.
+- В `run.json` сохраняются параметры, версии, хеши, признаки локальных изменений и нижние границы. В папке серии доступны исходники и модуль, входы, `checkpoints/`, `metrics/`, журналы и сжатые траектории. Для больших трасс сохраняются изменения между кадрами. SQLite служит восстанавливаемым кешем.
+- `results.csv` обновляется после каждой попытки. После завершения серии `comparison.csv` показывает парные сравнения с PHANS. В дашборде можно менять базу. Новые и потерянные решения считаются по готовым парам, ускорение и изменение makespan — по общим решениям. Если PHANS не справился, смотрите лучший план серии и [нижнюю границу](lab/bounds.py) по длине пути, ожиданию пустот и пропускной способности узких проходов. Расстояние до границы не определяет точный разрыв с оптимумом.
+
+## Первоисточник
+
+Основа проекта — H. Makino, S. Ito, [MAPF-HD: Multi-Agent Path Finding in High-Density Environments](https://arxiv.org/abs/2509.06374), 2025. [Оригинальные инструкции, анимация и BibTeX](docs/upstream.md) · [Предыдущий бенчмарк Python](BENCHMARK.md).
+
+Copyright (C) 2025 TOYOTA CENTRAL R&D LABS., INC. Условия некоммерческого исследовательского использования приведены в [LICENCE.md](LICENCE.md).

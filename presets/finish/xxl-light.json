@@ -1,0 +1,29 @@
+{
+  "maps": [
+    "aisles-500x500-t48"
+  ],
+  "densities": [
+    90
+  ],
+  "seeds": [
+    2801
+  ],
+  "solvers": [
+    "transit_2000",
+    "transit_weight2_2000",
+    "transit_portfolio_2000",
+    "tr_c2_2000",
+    "tr_c4_2000",
+    "tr_ac_2000",
+    "tr_pot_2000",
+    "tr_pot_c4_2000",
+    "tr_pot_ac_2000",
+    "tr_det_2000",
+    "tr_pot_det_ac_2000",
+    "tr_weight_det_ac_2000"
+  ],
+  "comparison_baseline": "transit_2000",
+  "workers": 1,
+  "timeout": 15,
+  "strict_ticks": 1000
+}

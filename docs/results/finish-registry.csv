@@ -1,0 +1,228 @@
+solver,attempts,series
+access,12,general-v1-access
+access_duo,464,general-v1-dense general-v1-reference general-v1-access finish-geometry finish-holdout finish-screen
+access_duo_1000,2,finish-legacy-1000
+access_duo_1200,56,general-v1-xl finish-xl
+access_duo_2000,38,general-v1-xxl finish-xxl
+access_duo_600,2,finish-legacy-600
+access_duo_long,4,finish-legacy-long
+adapt2,12,general-v1-wave
+adapt_trim,12,general-v1-wave
+adaptive,16,general-v1-classic finish-classic-pairs
+ahead,12,general-v1-access
+ahead_access,480,general-v1-dense general-v1-reference general-v1-access general-v1-traffic finish-classic-pairs finish-geometry finish-holdout finish-screen
+ahead_access_1000,2,finish-legacy-1000
+ahead_access_1200,100,general-v1-xl finish-horizon finish-legacy-long finish-xl
+ahead_access_2000,38,general-v1-xxl finish-xxl
+ahead_access_600,2,finish-legacy-600
+ahead_access_long,4,finish-legacy-long
+ahead_long,4,finish-legacy-long
+ahead_protect,44,general-v1-access finish-geometry finish-holdout finish-screen
+ahead_protect_long,4,finish-legacy-long
+ahead_unseal,44,general-v1-access finish-geometry finish-holdout finish-screen
+ahead_unseal_long,4,finish-legacy-long
+aisle,44,general-v1-traffic finish-geometry finish-holdout finish-screen
+aisle_flow,44,general-v1-traffic finish-geometry finish-holdout finish-screen
+aisle_lanes,44,general-v1-traffic finish-geometry finish-holdout finish-screen
+bfs,8,finish-reserve
+bottleneck,20,finish-matching finish-micro
+br_heuristic,488,finish-br-dense finish-br-reference finish-br-crossing finish-witness
+br_heuristic_1000,2,finish-legacy-1000
+br_heuristic_1200,54,finish-br-xl
+br_heuristic_2000,36,finish-br-xxl
+br_heuristic_600,2,finish-legacy-600
+br_lacam,488,finish-br-dense finish-br-reference finish-br-crossing finish-witness
+br_lacam_1000,2,finish-legacy-1000
+br_lacam_1200,54,finish-br-xl
+br_lacam_2000,36,finish-br-xxl
+br_lacam_600,2,finish-legacy-600
+br_pibt,488,finish-br-dense finish-br-reference finish-br-crossing finish-witness
+br_pibt_1000,2,finish-legacy-1000
+br_pibt_1200,54,finish-br-xl
+br_pibt_2000,36,finish-br-xxl
+br_pibt_600,2,finish-legacy-600
+compact,16,general-v1-wave finish-classic-pairs
+cpp,568,general-v1-dense general-v1-reference general-v1-crossing general-v1-wave general-v1-access general-v1-traffic general-v1-classic finish-reserve finish-classic-pairs finish-matching finish-micro finish-witness
+cpp_1000,2,finish-legacy-1000
+cpp_1200,54,general-v1-xl
+cpp_2000,36,general-v1-xxl
+cpp_600,2,finish-legacy-600
+cpp_exact,12,general-v1-classic
+cpp_long,4,finish-legacy-long
+detour,16,general-v1-classic finish-classic-pairs
+detour12,16,general-v1-classic finish-classic-pairs
+engineering,252,general-v1-reference general-v1-classic
+feedback,8,finish-reserve
+frontier,8,finish-reserve
+gate,8,finish-reserve
+h2,16,general-v1-classic finish-classic-pairs
+h4,16,general-v1-classic finish-classic-pairs
+hybrid,12,finish-reserve finish-classic-pairs
+long,4,finish-legacy-long
+matching,28,finish-reserve finish-matching finish-micro
+oracle,8,finish-micro
+phans,568,general-v1-dense general-v1-reference general-v1-crossing general-v1-wave general-v1-access general-v1-traffic general-v1-classic finish-reserve finish-classic-pairs finish-matching finish-micro finish-witness
+polish,16,general-v1-wave finish-classic-pairs
+potential2,16,general-v1-classic finish-classic-pairs
+protect,12,general-v1-access
+protect_long,4,finish-legacy-long
+quick12,16,general-v1-classic finish-classic-pairs
+quick_detour,12,finish-reserve finish-classic-pairs
+quick_hybrid,16,general-v1-classic finish-classic-pairs
+quick_reuse,12,finish-reserve finish-classic-pairs
+repair,12,finish-reserve finish-classic-pairs
+rescue,12,finish-reserve finish-classic-pairs
+restart,8,finish-reserve
+reuse,12,finish-reserve finish-classic-pairs
+shortcut,16,general-v1-classic finish-classic-pairs
+spatial,8,finish-reserve
+spatial12,8,finish-reserve
+spread,12,finish-reserve finish-classic-pairs
+spread_ahead,12,finish-reserve finish-classic-pairs
+spread_ahead_long,4,finish-legacy-long
+spread_long,4,finish-legacy-long
+tr_ac,268,finish-dense finish-geometry finish-holdout finish-micro finish-screen finish-witness
+tr_ac_1200,16,finish-residual finish-xl
+tr_ac_2000,5,finish-xxl-light finish-xxl-repeat finish-xxl
+tr_adapt_all,32,finish-geometry finish-holdout finish-screen
+tr_ahead_all,32,finish-geometry finish-holdout finish-screen
+tr_ahead_pot,32,finish-geometry finish-holdout finish-screen
+tr_c2,220,finish-dense finish-geometry finish-holdout finish-micro finish-screen
+tr_c2_1200,2,finish-xl
+tr_c2_2000,5,finish-xxl-light finish-xxl-repeat finish-xxl
+tr_c4,268,finish-dense finish-geometry finish-holdout finish-micro finish-screen finish-witness
+tr_c4_1200,2,finish-xl
+tr_c4_2000,5,finish-xxl-light finish-xxl-repeat finish-xxl
+tr_det,268,finish-dense finish-geometry finish-holdout finish-micro finish-screen finish-witness
+tr_det_1200,2,finish-xl
+tr_det_2000,3,finish-xxl-light finish-xxl
+tr_det_ac,40,finish-geometry finish-holdout finish-micro finish-screen
+tr_det_ac_1200,2,finish-xl
+tr_det_ac_2000,4,finish-xxl-repeat finish-xxl
+tr_det_c2,220,finish-dense finish-geometry finish-holdout finish-micro finish-screen
+tr_det_c2_1200,2,finish-xl
+tr_det_c2_2000,2,finish-xxl
+tr_det_c4,40,finish-geometry finish-holdout finish-micro finish-screen
+tr_det_c4_1200,2,finish-xl
+tr_det_c4_2000,2,finish-xxl
+tr_duo_weight,32,finish-geometry finish-holdout finish-screen
+tr_duo_weight_1200,2,finish-xl
+tr_duo_weight_2000,2,finish-xxl
+tr_fixed_weight,32,finish-geometry finish-holdout finish-screen
+tr_fixed_weight_1200,2,finish-xl
+tr_fixed_weight_2000,2,finish-xxl
+tr_no_access,32,finish-geometry finish-holdout finish-screen
+tr_no_order,32,finish-geometry finish-holdout finish-screen
+tr_no_polish,32,finish-geometry finish-holdout finish-screen
+tr_no_protect,32,finish-geometry finish-holdout finish-screen
+tr_no_restart,32,finish-geometry finish-holdout finish-screen
+tr_no_unseal,32,finish-geometry finish-holdout finish-screen
+tr_portfolio_access,268,finish-dense finish-geometry finish-holdout finish-micro finish-screen finish-witness
+tr_portfolio_access_1200,16,finish-residual finish-xl
+tr_portfolio_access_2000,2,finish-xxl
+tr_portfolio_all,212,finish-dense finish-geometry finish-holdout finish-screen
+tr_portfolio_all_1200,2,finish-xl
+tr_portfolio_all_2000,2,finish-xxl
+tr_portfolio_weight,212,finish-dense finish-geometry finish-holdout finish-screen
+tr_portfolio_weight_1200,16,finish-residual finish-xl
+tr_portfolio_weight_2000,2,finish-xxl
+tr_pot,268,finish-dense finish-geometry finish-holdout finish-micro finish-screen finish-witness
+tr_pot_1200,2,finish-xl
+tr_pot_2000,3,finish-xxl-light finish-xxl
+tr_pot_ac,40,finish-geometry finish-holdout finish-micro finish-screen
+tr_pot_ac_1200,2,finish-xl
+tr_pot_ac_2000,5,finish-xxl-light finish-xxl-repeat finish-xxl
+tr_pot_c2,40,finish-geometry finish-holdout finish-micro finish-screen
+tr_pot_c2_1200,2,finish-xl
+tr_pot_c2_2000,2,finish-xxl
+tr_pot_c4,268,finish-dense finish-geometry finish-holdout finish-micro finish-screen finish-witness
+tr_pot_c4_1200,16,finish-residual finish-xl
+tr_pot_c4_2000,5,finish-xxl-light finish-xxl-repeat finish-xxl
+tr_pot_det,40,finish-geometry finish-holdout finish-micro finish-screen
+tr_pot_det_1200,2,finish-xl
+tr_pot_det_2000,4,finish-xxl-repeat finish-xxl
+tr_pot_det_ac,268,finish-dense finish-geometry finish-holdout finish-micro finish-screen finish-witness
+tr_pot_det_ac_1200,2,finish-xl
+tr_pot_det_ac_2000,3,finish-xxl-light finish-xxl
+tr_pot_det_c2,40,finish-geometry finish-holdout finish-micro finish-screen
+tr_pot_det_c2_1200,2,finish-xl
+tr_pot_det_c2_2000,2,finish-xxl
+tr_pot_det_c4,220,finish-dense finish-geometry finish-holdout finish-micro finish-screen
+tr_pot_det_c4_1200,2,finish-xl
+tr_pot_det_c4_2000,4,finish-xxl-repeat finish-xxl
+tr_raw,32,finish-geometry finish-holdout finish-screen
+tr_uniform,32,finish-geometry finish-holdout finish-screen
+tr_uniform_1200,2,finish-xl
+tr_uniform_2000,2,finish-xxl
+tr_weight_det_ac,32,finish-geometry finish-holdout finish-screen
+tr_weight_det_ac_1200,2,finish-xl
+tr_weight_det_ac_2000,3,finish-xxl-light finish-xxl
+transit,704,general-v1-dense general-v1-reference general-v1-traffic finish-classic-pairs finish-dense finish-geometry finish-holdout finish-micro finish-screen finish-witness
+transit_1000,2,finish-legacy-1000
+transit_1200,74,general-v1-xl finish-legacy-long finish-residual finish-xl
+transit_2000,41,general-v1-xxl finish-xxl-light finish-xxl-repeat finish-xxl
+transit_600,2,finish-legacy-600
+transit_adaptive,452,general-v1-dense general-v1-reference finish-geometry finish-holdout finish-screen
+transit_adaptive_1000,2,finish-legacy-1000
+transit_adaptive_1200,54,general-v1-xl
+transit_adaptive_2000,36,general-v1-xxl
+transit_adaptive_600,2,finish-legacy-600
+transit_ahead,452,general-v1-dense general-v1-reference finish-geometry finish-holdout finish-screen
+transit_ahead_1000,2,finish-legacy-1000
+transit_ahead_1200,54,general-v1-xl
+transit_ahead_2000,36,general-v1-xxl
+transit_ahead_600,2,finish-legacy-600
+transit_auto,420,general-v1-dense general-v1-reference
+transit_auto_1000,2,finish-legacy-1000
+transit_auto_1200,54,general-v1-xl
+transit_auto_2000,36,general-v1-xxl
+transit_auto_600,2,finish-legacy-600
+transit_duo,452,general-v1-dense general-v1-reference finish-geometry finish-holdout finish-screen
+transit_duo_1000,2,finish-legacy-1000
+transit_duo_1200,54,general-v1-xl
+transit_duo_2000,36,general-v1-xxl
+transit_duo_600,2,finish-legacy-600
+transit_feedback,420,general-v1-dense general-v1-reference
+transit_feedback_1000,2,finish-legacy-1000
+transit_feedback_1200,54,general-v1-xl
+transit_feedback_2000,36,general-v1-xxl
+transit_feedback_600,2,finish-legacy-600
+transit_portfolio,680,general-v1-dense general-v1-reference finish-dense finish-geometry finish-holdout finish-screen finish-witness
+transit_portfolio_1000,2,finish-legacy-1000
+transit_portfolio_1200,110,general-v1-xl finish-horizon finish-residual finish-xl
+transit_portfolio_2000,39,general-v1-xxl finish-xxl-light finish-xxl
+transit_portfolio_600,2,finish-legacy-600
+transit_weight2,680,general-v1-dense general-v1-reference finish-dense finish-geometry finish-holdout finish-screen finish-witness
+transit_weight2_1000,2,finish-legacy-1000
+transit_weight2_1200,56,general-v1-xl finish-xl
+transit_weight2_2000,41,general-v1-xxl finish-xxl-light finish-xxl-repeat finish-xxl
+transit_weight2_600,2,finish-legacy-600
+trim,16,general-v1-wave finish-classic-pairs
+unseal,12,general-v1-access
+unseal_long,4,finish-legacy-long
+wave,8,finish-reserve
+wave2,12,general-v1-wave
+wave2_safe,32,general-v1-crossing general-v1-wave
+wave_adapt,20,general-v1-wave finish-reserve
+wave_auto,24,general-v1-crossing finish-classic-pairs
+wave_auto_duo,12,finish-reserve finish-classic-pairs
+wave_duo,12,general-v1-wave
+wave_finish,8,finish-reserve
+wave_local,8,finish-reserve
+wave_ordered,20,general-v1-crossing
+wave_repair,8,finish-reserve
+wave_restart,12,general-v1-wave
+wave_supply,12,general-v1-wave
+wave_timed,20,general-v1-crossing
+wave_token,12,finish-reserve finish-classic-pairs
+wave_token_duo,12,finish-reserve finish-classic-pairs
+wave_trim,8,finish-reserve
+wave_urgent,8,finish-reserve
+wave_visits,508,general-v1-dense general-v1-reference general-v1-crossing general-v1-wave general-v1-access finish-reserve finish-classic-pairs finish-geometry finish-holdout finish-screen
+wave_visits_duo,440,general-v1-dense general-v1-reference general-v1-crossing
+wave_visits_long,4,finish-legacy-long
+wave_wide,8,finish-reserve
+window12,24,general-v1-classic finish-reserve finish-classic-pairs
+window16,12,general-v1-classic
+window4,12,general-v1-classic
+window8,24,general-v1-classic finish-matching

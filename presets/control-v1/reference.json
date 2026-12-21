@@ -1,0 +1,32 @@
+{
+  "maps": [
+    "toyota-env1",
+    "toyota-env2",
+    "toyota-env3",
+    "toyota-env4",
+    "pillars-70x42",
+    "aisles-100x60"
+  ],
+  "densities": [
+    50,
+    75,
+    90,
+    95
+  ],
+  "seeds": [
+    5200,
+    5201,
+    5202,
+    5203,
+    5204
+  ],
+  "solvers": [
+    "phans",
+    "cpp",
+    "transit",
+    "transit_portfolio",
+    "tr_portfolio_access"
+  ],
+  "timeout": 15,
+  "workers": 1
+}

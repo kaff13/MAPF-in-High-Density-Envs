@@ -87,12 +87,13 @@ def source_files():
         paths.update(path for path in folder.rglob("*.py")
                      if "results" not in path.relative_to(ROOT).parts
                      and "__pycache__" not in path.parts)
+    paths.add(ROOT / "benchmark" / "phans.lock.json")
     paths.update((ROOT / "benchmark").glob("*.html"))
     return {path.relative_to(ROOT).as_posix(): path for path in sorted(paths) if path.is_file()}
 
 
 def measurement_sources():
-    fixed = {"benchmark/maps.py", "benchmark/runner.py", "benchmark/validation.py",
+    fixed = {"benchmark/phans.lock.json", "benchmark/maps.py", "benchmark/runner.py", "benchmark/validation.py",
              "benchmark/campaign.py", "benchmark/checkpoints.py"}
     return {name: file_hash(path) for name, path in source_files().items()
             if name in fixed or name.startswith(("solver/", "research/"))}

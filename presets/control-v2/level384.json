@@ -1,0 +1,43 @@
+{
+  "maps": [
+    "scale-posts-384x384-t128",
+    "scale-racks-384x384-t128"
+  ],
+  "densities": [
+    75,
+    90,
+    95
+  ],
+  "seeds": [
+    6101,
+    6102,
+    6103,
+    6104,
+    6105,
+    6106,
+    6107,
+    6108,
+    6109,
+    6110,
+    6111,
+    6112,
+    6113,
+    6114,
+    6115,
+    6116,
+    6117,
+    6118,
+    6119,
+    6120
+  ],
+  "solvers": [
+    "cpp_2000",
+    "transit_2000",
+    "transit_portfolio_2000",
+    "transit_ahead_2000"
+  ],
+  "comparison_baseline": "transit_2000",
+  "strict_ticks": 1000,
+  "timeout": 15,
+  "workers": 1
+}

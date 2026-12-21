@@ -1,0 +1,8 @@
+{
+  "maps": ["aisles-200x120-t48", "throat-80x48-t48"],
+  "densities": [90, 95],
+  "seeds": [2500, 2503, 2504],
+  "solvers": ["phans", "cpp", "ahead_access", "aisle", "aisle_lanes", "aisle_flow", "transit"],
+  "timeout": 15,
+  "workers": 1
+}

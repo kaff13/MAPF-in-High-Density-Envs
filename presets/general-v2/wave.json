@@ -1,0 +1,33 @@
+{
+  "maps": [
+    "toyota-env4",
+    "pillars-70x42"
+  ],
+  "densities": [
+    90,
+    95
+  ],
+  "seeds": [
+    2300,
+    2301,
+    2302
+  ],
+  "solvers": [
+    "phans",
+    "cpp",
+    "compact",
+    "trim",
+    "polish",
+    "adapt_trim",
+    "adapt2",
+    "wave_adapt",
+    "wave_restart",
+    "wave2",
+    "wave2_safe",
+    "wave_supply",
+    "wave_duo",
+    "wave_visits"
+  ],
+  "timeout": 15,
+  "workers": 1
+}

@@ -34,6 +34,10 @@ PAIR_FIELDS = (
 )
 
 
+def solver_label(name, labels):
+    return labels.get(name, "PHANS" if name == "phans" else name)
+
+
 def write_csv(path, fields, rows):
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)

@@ -20,34 +20,60 @@ def check_trace(instance: Instance, frames) -> TraceCheck:
     except TypeError:
         return TraceCheck("invalid", detail="trace is not iterable")
 
+    # Keep previous occupancy until every arrival has been checked.
     previous = None
-    makespan = None
+    occupied = set()
     goals = instance.map.goals
-    for tick, raw_frame in enumerate(frames):
+    makespan = None
+    for tick, raw in enumerate(frames):
         try:
-            frame = tuple(point(cell) for cell in raw_frame)
+            if type(raw) not in (list, tuple):
+                raw = tuple(raw)
+            if len(raw) != len(instance.starts):
+                return TraceCheck("invalid", detail=f"tick {tick}: wrong agent count")
+            frame = list(raw)
+            arrivals = set()
+            departures = []
+            for agent, cell in enumerate(frame):
+                # Native traces reuse coordinate tuples. Never trust object
+                # identity for lists, user-defined numbers or mutable pairs.
+                if previous is not None and cell is previous[agent]:
+                    continue
+                if not (
+                    type(cell) is tuple
+                    and len(cell) == 2
+                    and type(cell[0]) is int
+                    and type(cell[1]) is int
+                ):
+                    cell = frame[agent] = point(cell)
+                if previous is not None and cell == previous[agent]:
+                    continue
+                if not instance.map.is_free(cell):
+                    return TraceCheck(
+                        "invalid", detail=f"tick {tick}: agent {agent} outside traversable grid"
+                    )
+                if cell in arrivals:
+                    return TraceCheck("invalid", detail=f"tick {tick}: vertex conflict at {cell}")
+                arrivals.add(cell)
+                if previous is not None:
+                    x, y = previous[agent]
+                    if abs(x - cell[0]) + abs(y - cell[1]) != 1:
+                        return TraceCheck(
+                            "invalid", detail=f"tick {tick}: non-adjacent move by agent {agent}"
+                        )
+                    if cell in occupied:
+                        return TraceCheck(
+                            "invalid",
+                            detail=f"tick {tick}: following conflict by agent {agent} at {cell}",
+                        )
+                    departures.append(previous[agent])
         except (TypeError, ValueError, OverflowError):
             return TraceCheck("invalid", detail=f"tick {tick}: expected integer cell pairs")
-        if len(frame) != len(instance.starts):
-            return TraceCheck("invalid", detail=f"tick {tick}: wrong agent count")
-        occupied = set()
-        previous_occupied = set(previous or ())
-        for agent, cell in enumerate(frame):
-            if not instance.map.is_free(cell):
-                return TraceCheck("invalid", detail=f"tick {tick}: agent {agent} outside traversable grid")
-            if cell in occupied:
-                return TraceCheck("invalid", detail=f"tick {tick}: vertex conflict at {cell}")
-            occupied.add(cell)
-            if previous is None or cell == previous[agent]:
-                continue
-            x, y = previous[agent]
-            if abs(x - cell[0]) + abs(y - cell[1]) != 1:
-                return TraceCheck("invalid", detail=f"tick {tick}: non-adjacent move by agent {agent}")
-            if cell in previous_occupied:
-                return TraceCheck("invalid", detail=f"tick {tick}: following conflict by agent {agent} at {cell}")
-        if previous is None and frame != instance.starts:
+        if previous is None and tuple(frame) != instance.starts:
             return TraceCheck("invalid", detail="tick 0: starts or agent order differ")
-        if makespan is None and frame[:len(goals)] == goals:
+        occupied.difference_update(departures)
+        occupied.update(arrivals)
+        if makespan is None and tuple(frame[: len(goals)]) == goals:
             makespan = tick
         previous = frame
     if makespan is None:

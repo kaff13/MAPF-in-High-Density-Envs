@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAPF-HD · Выбор серий</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142d3b;background:#f4f6f7;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;padding:32px 22px 70px;margin:auto}h1{font-size:clamp(28px,5vw,44px);line-height:1.13;letter-spacing:-.04em;margin:8px 0}
+h2{font-size:21px;margin:32px 0 10px}p{margin:10px 0}small,.muted{color:#516978}code{font:14px ui-monospace,monospace}
+header{margin-bottom:24px}.label{color:#08665d;font-size:13px;font-weight:750;letter-spacing:.1em}
+#totals{position:sticky;top:0;background:#143447;display:grid;grid-template-columns:repeat(4,1fr);padding:16px 22px;border-radius:13px;color:#c5dbe6;z-index:1;font-size:14px;gap:8px}
+strong{font-variant-numeric:tabular-nums}#totals strong{color:white;display:block;font-size:clamp(21px,3vw,30px)}
+nav,.choices{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+button,.choices label{font:inherit;font-size:14px;border:1px solid #c9d6db;border-radius:7px;background:white;color:#174459;padding:7px 12px;cursor:pointer}
+button:hover,.choices label:has(:checked){background:#e2f5ef;border-color:#76b9a2}button:disabled{opacity:.55;cursor:default}
+input{accent-color:#087562;width:16px;height:16px;vertical-align:-3px;margin:0 6px 0 0}
+article{background:white;border-radius:12px;border:1px solid #d5dfe3;padding:16px 20px;margin:9px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top label{cursor:pointer;font-size:17px;font-weight:650}.off{background:#edf1f3}.bar{height:5px;border-radius:4px;background:#edf2f5;margin:12px 0}
+.bar i{display:block;height:100%;border-radius:4px;background:#118574}summary{cursor:pointer;color:#166079;font-size:14px}
+.maps{overflow-wrap:anywhere}button:first-child{font-weight:650}a{color:#13617f}
+@media(max-width:650px){main{padding:18px 12px}#totals{grid-template-columns:1fr 1fr;padding:12px 16px}article{padding:13px}.top{gap:4px}}
+</style>
+<main>
+<header>
+<div class="label">MAPF-HD　 /　 GENERAL V2　 /　 ГОТОВО К ЗАПУСКУ</div>
+<h1>Выбор серий бенчмарка</h1>
+<p>Команда <code>make benchmark</code> запускает основной зачёт и диагностику. Здесь можно оценить объём и скачать изменённые профили. Выбор на странице не меняет файлы запуска.</p>
+<p><a href="ideas.md">Реестр идей</a> · <a href="brap.md">Протокол</a> · <a href="results/general-inputs.csv">Входы и границы</a></p>
+</header>
+<section id="totals" aria-live="polite"></section>
+<p class="muted" id="note"></p>
+<nav>
+<button data-set="default">По умолчанию</button><button data-set="start">Dense + Traffic</button>
+<button data-set="main">Основной зачёт</button><button data-set="all">Все серии</button><button data-set="none">Снять выбор</button>
+</nav>
+<small>Кнопки восстанавливают полный состав каждой серии. Удаление участника может нарушить парное сравнение.</small>
+<div id="groups"></div>
+</main>
+<script type="application/json" id="suite">__SUITE__</script>
+<script>
+const data=JSON.parse(document.getElementById("suite").textContent);
+const titles={main:"Основной зачёт", diagnostics:"Вклад отдельных идей", optional:"Резерв"};
+const labels={dense:"Плотные карты",reference:"Исторические входы",xl:"Склад 400 × 240",xxl:"Склад 500 × 500",
+  crossing:"Встречное движение",wave:"Поиск пустот и длина плана",access:"Доступ к целям",
+  traffic:"Полосы и подвод пустот",classic:"Ранние идеи и перенос",reserve:"Остальные варианты"};
+const fmt=n=>n.toLocaleString("ru-RU");
+const byId=id=>document.getElementById(id);
+function choose(mode){
+  for(const g of data){
+    g.on=mode==="all" || (mode==="default" && g.stage!=="optional") ||
+        (mode==="start" && ["dense","traffic"].includes(g.name)) || mode===g.stage;
+    g.selected=[...g.cfg.solvers];
+  }
+}
+function totals(){
+  const groups=data.filter(g=>g.on),solvers=new Set(groups.flatMap(g=>g.selected));
+  const cases=groups.reduce((s,g)=>s+g.cases,0);
+  const attempts=groups.reduce((s,g)=>s+g.cases*g.selected.length,0);
+  const seconds=groups.reduce((s,g)=>s+g.cases*g.selected.length*g.cfg.timeout,0);
+  const time=Math.floor(seconds/3600)+" ч "+Math.floor(seconds%3600/60)+" мин"+(seconds%60?" "+seconds%60+" с":"");
+  return {cases,attempts,solvers:solvers.size,time};
+}
+function refresh(){
+  const t=totals();
+  byId("totals").innerHTML=[["Входы",fmt(t.cases)],["Варианты",t.solvers],["Попытки",fmt(t.attempts)],["Сумма лимитов",t.time]]
+    .map(([k,v])=>"<div>"+k+"<strong>"+v+"</strong></div>").join("");
+  byId("note").textContent=data[0].cfg.timeout+" с на планирование. Сумма лимитов исключает запуск процессов, проверку и сохранение трасс. Оценка фактического времени зависит от числа тайм-аутов.";
+  const peak=Math.max(...data.map(g=>g.cases*g.cfg.solvers.length));
+  for(const g of data){
+    const n=g.cases*g.selected.length;
+    byId(g.name).classList.toggle("off",!g.on);
+    byId(g.name+"-count").textContent=g.on?g.cases+" × "+g.selected.length+" = "+fmt(n):"Исключено";
+    byId(g.name+"-bar").style.width=(g.on?100*n/peak:0)+"%";
+    byId(g.name+"-save").disabled=!g.on||g.selected.length<2;
+  }
+}
+function render(){
+  const host=byId("groups");
+  host.replaceChildren();
+  for(const [stage,title] of Object.entries(titles)){
+    host.insertAdjacentHTML("beforeend","<h2>"+title+"</h2>");
+    for(const g of data.filter(g=>g.stage===stage)){
+      const {name,cfg}=g, base=cfg.comparison_baseline||"phans";
+      const item=document.createElement("article");
+      item.id=name;
+      item.innerHTML=`<div class="top"><label><input type="checkbox" class="enabled" ${g.on?"checked":""}>${labels[name]} <small> · ${name}</small></label>
+        <strong id="${name}-count"></strong></div><div class="bar"><i id="${name}-bar"></i></div>
+        <details><summary>${cfg.maps.length} карт · ${cfg.densities.join(" / ")}% · ${cfg.seeds.length} seed · ${g.ticks} тактов${cfg.strict_ticks ? " · строгий порог " + cfg.strict_ticks : ""} · база ${base}</summary>
+        <p class="maps"><code>${cfg.maps.join(" · ")}</code></p><small>Seed　${cfg.seeds.join(", ")}</small>
+        <div class="choices">${cfg.solvers.map(n=>`<label><input type="checkbox" checked value="${n}" ${n===base?"disabled":""}>${n}</label>`).join("")}</div>
+        <button id="${name}-save">Скачать профиль JSON</button></details>`;
+      host.append(item);
+      item.querySelector(".enabled").onchange=e=>{g.on=e.target.checked;refresh()};
+      item.querySelector(".choices").onchange=event=>{
+        const chosen=Array.from(item.querySelectorAll(".choices input:checked"),el=>el.value);
+        if(chosen.length<2){event.target.checked=true;return}
+        g.selected=chosen;
+        refresh();
+      };
+      byId(name+"-save").onclick=()=>{
+        const content=JSON.stringify({...cfg,solvers:g.selected},null,2);
+        const a=document.createElement("a");
+        a.href=URL.createObjectURL(new Blob([content],{type:"application/json"}));
+        a.download=name+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      };
+    }
+  }
+  refresh();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{choose(b.dataset.set);render()});
+choose("default");
+render();
+</script>
+</html>

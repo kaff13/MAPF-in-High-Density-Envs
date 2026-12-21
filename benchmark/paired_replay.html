@@ -117,7 +117,18 @@
   $("timeline").max = maxTick;
   $("last-tick").textContent = maxTick;
 
-  function frameAt(side) { return side.plan.frames[Math.min(tick, side.plan.last_tick)]; }
+  function frameAt(side) {
+    const end = Math.min(tick, side.plan.last_tick);
+    if (!side.plan.moves) return side.plan.frames[end];
+    if (!side.current || end < side.at) {
+      side.current = instance.starts.slice();
+      side.at = 0;
+    }
+    while (side.at < end) {
+      for (const [agent, x, y] of side.plan.moves[side.at++]) side.current[agent] = [x, y];
+    }
+    return side.current;
+  }
 
   function layout() {
     const availableWidth = Math.min(...sides.map(side => side.view.clientWidth));

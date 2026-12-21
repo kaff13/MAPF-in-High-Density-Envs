@@ -3,3 +3,9 @@
 __pycache__/
 benchmark-results/
 research/*/results/
+
+.venv/
+build/
+*.so
+*.pyd
+/datasets/control-v2.zip

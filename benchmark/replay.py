@@ -9,6 +9,9 @@ from .maps import Instance, point
 from .validation import check_trace
 
 
+_PAIRED_COMPACT_CELLS = 50000
+
+
 def load_plan(path: Path) -> dict:
     """Read a saved plan object from UTF-8 JSON or ``.gz`` compressed JSON."""
     path = Path(path)
@@ -20,6 +23,18 @@ def load_plan(path: Path) -> dict:
         raise ValueError(f"cannot read plan {path}: {error}") from error
     if not isinstance(plan, dict):
         raise ValueError(f"plan {path}: expected a JSON object")
+    if plan.get("format") == "moves-v1":
+        frames = [plan.pop("initial")]
+        for changes in plan.pop("moves"):
+            current = frames[-1].copy()
+            changed = set()
+            for i, x, y in changes:
+                if type(i) is not int or not 0 <= i < len(current) or i in changed:
+                    raise ValueError("invalid agent index in compressed plan")
+                changed.add(i)
+                current[i] = [x, y]
+            frames.append(current)
+        plan["frames"] = frames
     return plan
 
 
@@ -66,7 +81,7 @@ def write_paired_replay(
                 raise ValueError("plan instance differs from the selected instance")
             plans[side] = _trace_data(
                 instance, plan.get("frames"), solver_name=plan.get("solver", ""),
-                status=plan.get("status", ""), detail=plan.get("detail", ""),
+                status=plan.get("status", ""), detail=plan.get("detail", ""), paired=True,
             )
             plans[side]["trace_available"] = plan.get("trace_available", True)
             if not plans[side]["trace_available"]:
@@ -87,30 +102,47 @@ def write_paired_replay(
     return _write_html(payload, output, "paired_replay.html")
 
 
-def _trace_data(instance, frames, *, solver_name, status, detail):
+def _trace_data(instance, frames, *, solver_name, status, detail, paired=False):
+    compact = (paired and isinstance(frames, (list, tuple))
+               and len(frames) * len(instance.starts) >= _PAIRED_COMPACT_CELLS)
     normalized = []
+    moves = []
     try:
         iterator = iter(frames)
     except TypeError as error:
         raise ValueError("trace must contain at least one frame") from error
-    for tick, frame in enumerate(iterator):
-        try:
-            normalized.append([list(point(cell)) for cell in frame])
-        except (TypeError, ValueError, OverflowError) as error:
-            raise ValueError(f"tick {tick}: expected integer cell pairs") from error
-    if not normalized:
+
+    def record():
+        # Keep just one previous frame for large pairs. The validator checks
+        # frame zero against the starts already embedded in the player.
+        previous = None
+        for tick, frame in enumerate(iterator):
+            try:
+                current = [point(cell) for cell in frame]
+            except (TypeError, ValueError, OverflowError) as error:
+                raise ValueError(f"tick {tick}: expected integer cell pairs") from error
+            if compact:
+                if previous is not None:
+                    moves.append([[i, *c] for i, c in enumerate(current)
+                                  if i >= len(previous) or c != previous[i]])
+                previous = current
+            else:
+                normalized.append(current)
+            yield current
+
+    checked = check_trace(instance, record())
+    if not compact and not normalized:
         raise ValueError("trace must contain at least one frame")
-    checked = check_trace(instance, normalized)
     if checked.status == "invalid":
         raise ValueError(checked.detail)
     return {
-        "frames": normalized,
+        **({"moves": moves} if compact else {"frames": normalized}),
         "solver": solver_name,
         "status": checked.status,
         "reported_status": status,
         "detail": detail or checked.detail,
         "makespan": checked.makespan,
-        "last_tick": len(normalized) - 1,
+        "last_tick": len(moves) if compact else len(normalized) - 1,
     }
 
 

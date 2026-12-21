@@ -1,0 +1,5 @@
+{
+  "id":"tiny-3x2", "density":50, "seed":0,
+  "map":{"id":"tiny","width":3,"height":2,"walls":[],"goals":[[1,0]]},
+  "starts":[[0,0],[1,0],[2,0]]
+}

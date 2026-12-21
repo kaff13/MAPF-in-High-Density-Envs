@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from benchmark.maps import Instance
 
@@ -214,7 +215,11 @@ class PairedReplayTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "Node required for offline player interaction check")
     def test_player_starts_paused_and_holds_shorter_trace_at_shared_last_tick(self):
-        document = self.document(*self.plans())
+        with patch("benchmark.replay._PAIRED_COMPACT_CELLS", 8):
+            document = self.document(*self.plans())
+        payload = json.loads(document.payload)
+        self.assertIn("frames", payload["baseline"])
+        self.assertEqual(payload["candidate"]["moves"], [[], [[1, 2, 0]], [], [[0, 1, 0]]])
         # Execute the exported script against small DOM/canvas stand-ins. This
         # checks actual initialization and event handling without browser I/O.
         harness = r'''
@@ -242,6 +247,10 @@ elements.get("timeline").handlers.input({target:{value:"4"}});
 assert.equal(elements.get("baseline-tick").textContent, "Такт: 2 / 2");
 assert.equal(elements.get("candidate-tick").textContent, "Такт: 4 / 4");
 assert.equal(elements.get("tick").textContent, "Такт: 4 / 4");
+elements.get("timeline").handlers.input({target:{value:"1"}});
+assert.equal(elements.get("candidate-tick").textContent, "Такт: 1 / 4");
+elements.get("timeline").handlers.input({target:{value:"3"}});
+assert.equal(elements.get("candidate-tick").textContent, "Такт: 3 / 4");
 assert.equal(scheduled, 0, "scrubbing must leave playback paused");
 '''.replace("PAYLOAD", json.dumps(document.payload)).replace("PLAYER", document.script)
         result = subprocess.run([shutil.which("node"), "-"], input=harness,

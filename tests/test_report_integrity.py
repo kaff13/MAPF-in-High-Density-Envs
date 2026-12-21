@@ -30,6 +30,17 @@ def saved_run(folder, cases, solvers, rows):
 
 
 class ReportIntegrityTests(unittest.TestCase):
+    def test_custom_baseline_label_in_tables_and_replay_filters(self):
+        from benchmark.html_report import _replay_section, density_summary_table, summary_table
+        from tests.test_report_metrics import result
+        rows = [result("a", "engineering", time=1), result("a", "fast12", time=2)]
+        for table in (summary_table, density_summary_table):
+            self.assertIn(">engineering</th>", table(rows, "engineering"))
+            self.assertIn(">A &amp; B</th>", table(rows, "engineering", {"engineering": "A & B"}))
+        section = _replay_section([{"solver": "fast12"}], {}, baseline="engineering")
+        self.assertIn("Решил только engineering", section)
+        self.assertNotIn("PHANS", section)
+
     def test_csv_distinguishes_own_and_common_success_medians(self):
         from benchmark.reports import write_reports
         from tests.test_report_metrics import result

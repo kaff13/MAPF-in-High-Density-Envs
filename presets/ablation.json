@@ -1,0 +1,10 @@
+{
+  "maps": ["toyota-env3", "toyota-env4"],
+  "densities": [90,95], "seeds": [302],
+  "solvers": [
+    "phans", "cpp", "shortcut", "quick_hybrid",
+    "adapt_trim", "adapt2", "wave_adapt", "wave2",
+    "wave_restart", "wave2_safe", "wave_supply"
+  ],
+  "timeout": 5, "workers": 1
+}

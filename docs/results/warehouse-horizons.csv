@@ -1,0 +1,8 @@
+case,solver,combined_lb,ticks,status,stop,makespan
+aisles-400x240-t48-d075-s1402,transit_ahead,561,900,solved,solved,562
+aisles-400x240-t48-d095-s1402,transit_ahead,563,600,unsolved,tick_limit,
+aisles-400x240-t48-d095-s1402,transit_ahead,563,900,solved,solved,633
+aisles-500x500-t48-d075-s2900,transit_ahead,742,1500,solved,solved,758
+aisles-500x500-t48-d095-s2900,transit_ahead,742,1000,unsolved,tick_limit,
+aisles-500x500-t48-d095-s2900,transit_ahead,742,1500,solved,solved,1165
+aisles-500x500-t48-d090-s2900,transit,742,1500,solved,solved,1006

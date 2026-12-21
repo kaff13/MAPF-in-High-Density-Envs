@@ -1,0 +1,40 @@
+{
+  "maps": [
+    "aisles-400x240-t12",
+    "aisles-400x240-t48",
+    "aisles-400x240-t96"
+  ],
+  "densities": [
+    75,
+    90,
+    95
+  ],
+  "seeds": [
+    2100,
+    2101,
+    2102,
+    2103,
+    2104,
+    2105
+  ],
+  "solvers": [
+    "ahead_access_1200",
+    "cpp_1200",
+    "access_duo_1200",
+    "transit_1200",
+    "transit_ahead_1200",
+    "transit_adaptive_1200",
+    "transit_feedback_1200",
+    "transit_weight2_1200",
+    "transit_duo_1200",
+    "transit_portfolio_1200",
+    "transit_auto_1200",
+    "br_heuristic_1200",
+    "br_pibt_1200",
+    "br_lacam_1200"
+  ],
+  "timeout": 15,
+  "workers": 1,
+  "comparison_baseline": "ahead_access_1200",
+  "strict_ticks": 600
+}

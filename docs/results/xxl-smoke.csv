@@ -1,0 +1,4 @@
+case,solver,ticks,status,makespan,planning_s,validation_s,peak_rss_bytes,fixed,ahead,adaptive,selected_policy
+aisles-500x500-t12-d090-s2900,transit_portfolio_1000,1000,solved,728,3.3336272080196068,1.5388431249884889,1296203776,751,728,797,ahead
+aisles-500x500-t48-d090-s2900,transit_1000,1000,unsolved,,2.6070377500145696,2.4885656249825843,1621049344,-1,,,
+aisles-500x500-t48-d090-s2900,transit_portfolio_1000,1000,solved,938,5.487697415985167,2.1134530839626677,1664614400,-1,938,-1,ahead

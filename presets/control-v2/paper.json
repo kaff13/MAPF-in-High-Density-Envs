@@ -1,0 +1,48 @@
+{
+  "maps": [
+    "toyota-env1",
+    "toyota-env2",
+    "toyota-env3",
+    "toyota-env4"
+  ],
+  "densities": [
+    50,
+    75,
+    90,
+    95
+  ],
+  "seeds": [
+    6001,
+    6002,
+    6003,
+    6004,
+    6005,
+    6006,
+    6007,
+    6008,
+    6009,
+    6010,
+    6011,
+    6012,
+    6013,
+    6014,
+    6015,
+    6016,
+    6017,
+    6018,
+    6019,
+    6020
+  ],
+  "solvers": [
+    "phans_time",
+    "phans",
+    "cpp_1200",
+    "transit_1200",
+    "transit_portfolio_1200",
+    "tr_portfolio_access_1200"
+  ],
+  "comparison_baseline": "phans_time",
+  "strict_ticks": 300,
+  "timeout": 15,
+  "workers": 1
+}

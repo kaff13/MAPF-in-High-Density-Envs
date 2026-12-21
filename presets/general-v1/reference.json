@@ -1,0 +1,47 @@
+{
+  "maps": [
+    "toyota-env1",
+    "toyota-env2",
+    "toyota-env3",
+    "toyota-env4",
+    "pillars-70x42",
+    "aisles-100x60"
+  ],
+  "densities": [
+    50,
+    75,
+    90,
+    95
+  ],
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ],
+  "solvers": [
+    "phans",
+    "engineering",
+    "cpp",
+    "wave_visits",
+    "wave_visits_duo",
+    "ahead_access",
+    "access_duo",
+    "transit",
+    "transit_ahead",
+    "transit_adaptive",
+    "transit_feedback",
+    "transit_weight2",
+    "transit_duo",
+    "transit_portfolio",
+    "transit_auto"
+  ],
+  "timeout": 15,
+  "workers": 1
+}

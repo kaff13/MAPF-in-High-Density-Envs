@@ -1,0 +1,67 @@
+{
+  "id": "control-v2",
+  "status": "amended",
+  "baseline_lock": "benchmark/phans.lock.json",
+  "primary_comparator": "phans_time",
+  "phans_profiles": ["paper", "level48"],
+  "cpp_only_comparator": "transit",
+  "amendment": "Stopped PHANS after 120/120 timeouts on level48. The partial level72 run is archived separately. No PHANS outcomes are imputed on levels 72 through 512.",
+  "timeout": 15,
+  "workers": 1,
+  "score": "validated_solution_within_time",
+  "density": "agents_per_traversable_cell",
+  "selection": "all_seeds_no_filter",
+  "seeds_per_map_density": 20,
+  "policy": {
+    "feature": "width_times_height",
+    "rules": [
+      {
+        "max_cells": 24000,
+        "solver": "tr_portfolio_access"
+      },
+      {
+        "max_cells": 96000,
+        "solver": "transit_portfolio"
+      },
+      {
+        "max_cells": null,
+        "solver": "transit_ahead"
+      }
+    ]
+  },
+  "candidate": {
+    "paper": "tr_portfolio_access_1200",
+    "level48": "tr_portfolio_access_1200",
+    "level72": "tr_portfolio_access_1200",
+    "level96": "tr_portfolio_access_1200",
+    "level144": "tr_portfolio_access_1200",
+    "level192": "transit_portfolio_1200",
+    "level288": "transit_portfolio_1200",
+    "level384": "transit_ahead_2000",
+    "level512": "transit_ahead_2000"
+  },
+  "stages": {
+    "paper": [
+      "paper"
+    ],
+    "scale": [
+      "level48",
+      "level72",
+      "level96",
+      "level144",
+      "level192",
+      "level288",
+      "level384",
+      "level512"
+    ]
+  },
+  "secondary_metrics": [
+    "strict_success_rate",
+    "paired_median_makespan_change_pct",
+    "paired_p90_makespan_change_pct",
+    "makespan_over_bound",
+    "median_paired_speedup",
+    "timeout",
+    "tick_limit"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "maps": ["toyota-env4", "pillars-70x42", "aisles-100x60"],
+  "densities": [75,90,95], "seeds": [201,202,203],
+  "solvers": ["phans","engineering","cpp","window12","adaptive","detour12","hybrid"],
+  "timeout": 15, "workers": 2
+}

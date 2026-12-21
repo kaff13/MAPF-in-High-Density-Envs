@@ -10,7 +10,7 @@ import tempfile
 
 from .html_report import write_html_report
 from .maps import IDENTIFIER, Instance
-from .reports import RESULT_FIELDS, read_results, validate_results, write_csv, write_reports
+from .reports import RESULT_FIELDS, read_results, solver_label, validate_results, write_csv, write_reports
 from .runner import Solver, extract_baseline, run_attempt
 
 
@@ -53,7 +53,7 @@ def build_report_replays(directory, rows, baseline, solver_labels=None):
             relative = Path("replays") / f"{baseline}-vs-{candidate}" / f"{instance_id}.html"
             write_paired_replay(
                 instance, plans[0], plans[1], inside_run(directory, relative),
-                baseline_name=solver_labels.get(baseline, "PHANS"),
+                baseline_name=solver_label(baseline, solver_labels),
                 candidate_name=solver_labels.get(candidate, candidate),
             )
             before, after = solver_rows[baseline], solver_rows[candidate]
@@ -236,7 +236,7 @@ def build_report(run_dirs, *, output=None, solvers=None, maps=None, densities=No
     solver_labels = manifest_labels | (solver_labels or {})
     if any(name not in solver_entries for name in solver_labels):
         raise ValueError("display label names an unknown solver")
-    solver_labels.setdefault(baseline, "PHANS")
+    solver_labels.setdefault(baseline, solver_label(baseline, solver_labels))
     if solvers and any(name not in solver_entries for name in solvers):
         raise ValueError("report filter names an unknown solver")
     selected_solvers = set(solvers) | {baseline} if solvers else None
@@ -500,6 +500,9 @@ def replay_run(args):
     for name, plan in zip(names, plans):
         plan["recorded_status"] = result_by_solver[name]["status"]
         plan["recorded_makespan"] = result_by_solver[name]["makespan"]
-    page = write_paired_replay(instance, plans[0], plans[1], destination)
+    page = write_paired_replay(
+        instance, plans[0], plans[1], destination,
+        baseline_name=solver_label(baseline, manifest.get("solver_labels", {})),
+    )
     print(page, flush=True)
     return page

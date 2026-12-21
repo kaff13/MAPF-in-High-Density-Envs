@@ -1,0 +1,6 @@
+{
+  "maps": ["cross-23x13-w1"],
+  "densities": [95], "seeds": [801,802,803,804,805],
+  "solvers": ["phans", "cpp", "wave_auto", "wave_token", "wave_visits", "wave_visits_duo"],
+  "timeout": 1, "workers": 1
+}

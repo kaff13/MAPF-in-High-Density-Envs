@@ -4,7 +4,7 @@ from base64 import b64encode
 from html import escape
 import json
 from statistics import mean, median
-from .reports import compare, number, summarize
+from .reports import compare, number, solver_label, summarize
 
 STYLE = """
 :root { color-scheme:light; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
@@ -84,13 +84,6 @@ def signed(value, suffix="%"):
     return "—" if value is None else f"{value:+.2f}{suffix}"
 
 
-def _outcomes(comparison, candidate_label):
-    if not comparison:
-        return "—"
-    return (f'оба: {comparison["both_solved"]}; только {candidate_label}: {comparison["candidate_only"]}; '
-            f'только PHANS: {comparison["baseline_only"]}; ни один: {comparison["neither_solved"]}')
-
-
 def _paired_summaries(rows, key):
     """Success uses all cases; absolute medians use identical solved cases."""
     from .plots import absolute_values
@@ -141,7 +134,7 @@ def summary_table(rows, baseline, solver_labels=None, *, pooled=False):
         for solver_index, name in enumerate(names):
             solver_separator = separator if solver_index == len(names) - 1 else ""
             algorithm_headers.append(
-                f'<th{solver_separator}>{text("PHANS" if name == baseline else solver_labels.get(name, name))}</th>'
+                f'<th{solver_separator}>{text(solver_label(name, solver_labels))}</th>'
             )
 
     table_rows = []
@@ -228,7 +221,7 @@ def density_summary_table(rows, baseline, solver_labels=None):
         header += f'<th colspan="{len(names)}"{separator}>{text(label)}</th>'
         for solver_index, solver in enumerate(names):
             solver_separator = separator if solver_index == len(names) - 1 else ""
-            solver_headers.append(f'<th{solver_separator}>{text("PHANS" if solver == baseline else solver_labels.get(solver, solver))}</th>')
+            solver_headers.append(f'<th{solver_separator}>{text(solver_label(solver, solver_labels))}</th>')
     body = []
     for metric_index, label in enumerate(metrics):
         cells = []
@@ -260,20 +253,21 @@ def _map_label(map_id):
     return "Pillars 70×42" if map_id == "pillars-70x42" else map_id
 
 
-def _replay_section(replays, solver_labels, scope=""):
+def _replay_section(replays, solver_labels, scope="", *, baseline="phans"):
     available = [row for row in replays if not scope or row["map"] == scope]
     if not available:
         return ('<section><h2>Просмотр планов</h2><p class="empty-replay">Для выбранных сценариев нет сохранённых парных трасс.</p></section>')
     candidates = sorted({row["solver"] for row in available})
-    payload = json.dumps({"rows": available, "labels": solver_labels}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    base_label = solver_label(baseline, solver_labels)
+    payload = json.dumps({"baseline": base_label, "rows": available, "labels": solver_labels}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     candidate_label = solver_labels.get(candidates[0], candidates[0])
     return f"""<section class="replay-section">
 <h2>Просмотр планов</h2>
 <div class="replay-controls">
 <label class="control">Результат сравнения<select data-replay-filter>
 <option value="all">Все сценарии</option><option value="both">Оба решили</option>
-<option value="candidate_better">{text(candidate_label)} лучше по длине плана</option><option value="baseline_better">PHANS лучше по длине плана</option>
-<option value="candidate_only">Решил только {text(candidate_label)}</option><option value="baseline_only">Решил только PHANS</option>
+<option value="candidate_better">{text(candidate_label)} лучше по длине плана</option><option value="baseline_better">{text(base_label)} лучше по длине плана</option>
+<option value="candidate_only">Решил только {text(candidate_label)}</option><option value="baseline_only">Решил только {text(base_label)}</option>
 <option value="neither">Не решили оба</option></select></label>
 <label class="control">Сценарий<select data-replay-case></select></label>
 </div>
@@ -309,7 +303,7 @@ def report_view(output, rows, baseline, plots, solver_labels=None, *, scope="", 
 {summary_table(rows, baseline, solver_labels, pooled=not bool(scope))}
 {"<h3 class='table-group'>Среднее по картам при каждой плотности</h3>" + density_summary_table(rows, baseline, solver_labels) if not scope else ""}</section>
 <section><h2>Графики</h2><div class="charts">{"".join(figures)}</div></section>
-{_replay_section(replays, solver_labels, scope)}
+{_replay_section(replays, solver_labels, scope, baseline=baseline)}
 <details><summary>Данные и воспроизводимость</summary><p class="downloads">{downloads}</p></details>
 </div>"""
 
@@ -346,7 +340,7 @@ for (const section of document.querySelectorAll(".replay-section")) {
     scenario.replaceChildren(...choices.map(row => {
       const option = document.createElement("option"); option.value = row.path;
 const delta = row.makespan_delta === null ? "" : ` · Δ длины плана ${row.makespan_delta > 0 ? "+" : ""}${row.makespan_delta} такт.`;
-      const categories = {candidate_better:`${labels[row.solver] || row.solver} лучше по длине плана`, baseline_better:"PHANS лучше по длине плана", equal:"Одинаковая длина плана", candidate_only:`Решил только ${labels[row.solver] || row.solver}`, baseline_only:"Решил только PHANS", neither:"Не решили оба"};
+      const categories = {candidate_better:`${labels[row.solver] || row.solver} лучше по длине плана`, baseline_better:payload.baseline+" лучше по длине плана", equal:"Одинаковая длина плана", candidate_only:`Решил только ${labels[row.solver] || row.solver}`, baseline_only:"Решил только "+payload.baseline, neither:"Не решили оба"};
       option.textContent = `${row.scenario} · ${row.density}% · seed ${row.seed} · ${categories[row.category]}${delta}`;
       return option;
     }));
