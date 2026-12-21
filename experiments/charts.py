@@ -555,7 +555,19 @@ def build():
             svg.write_text(
                 "".join(line.rstrip() + "\n" for line in svg.read_text().splitlines())
             )
-            fig.suptitle(title, y=1.10, fontsize=18, weight="bold")
+            # Top ticks, legends and subplot titles can extend beyond the figure.
+            # Position the PDF heading above the full measured chart, in inches.
+            fig.canvas.draw()
+            box = fig.get_tightbbox(fig.canvas.get_renderer())
+            fig.text(
+                (box.x0 + box.width / 2) / fig.get_figwidth(),
+                (box.y1 + 0.18) / fig.get_figheight(),
+                title,
+                va="bottom",
+                ha="center",
+                fontsize=18,
+                weight="bold",
+            )
             book.savefig(fig, bbox_inches="tight", pad_inches=0.15, facecolor="white")
             plt.close(fig)
 
